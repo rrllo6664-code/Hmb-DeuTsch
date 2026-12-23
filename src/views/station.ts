@@ -24,16 +24,23 @@ const listenStep = (s: Station): Step => (host, next) => {
         shown ? [de(p[0], 'line'), el('span', { class: 'ar' }, p[1])] : el('span', { class: 'waves', 'aria-label': l.me ? 'إنت' : 'الشخص التاني' }, icon('sound'), icon('sound')));
     }));
   }
+  /* رقم التشغيلة: كبسة تانية ما بتشغّل نسختين فوق بعض */
+  let round = 0;
   async function play(): Promise<void> {
-    for (let i = 0; i < lines.length && alive; i++) {
+    const mine = ++round;
+    set(actions, btn('وقّف', () => { round++; stopSpeaking(); draw(); actionsRow(true); }, { cls: 'quiet', icon: 'stop' }));
+    for (let i = 0; i < lines.length; i++) {
       draw(i);
-      await say(lines[i]!.p[0], 'normal', lines[i]!.me ? 1 : 0);
+      const r = await say(lines[i]!.p[0], 'normal', lines[i]!.me ? 1 : 0);
+      if (!alive || mine !== round) return;
+      if (r === 'silent') { shown = true; break; }
     }
-    if (alive) { draw(); actionsRow(true); }
+    draw();
+    actionsRow(true);
   }
   function actionsRow(heard: boolean): void {
     set(actions,
-      canSpeak ? btn(heard ? 'اسمعه مرة تانية' : 'شغّل الحوار', () => { stopSpeaking(); void play(); }, { cls: heard ? '' : 'primary', icon: 'play' }) : null,
+      canSpeak ? btn(heard ? 'اسمعه مرة تانية' : 'شغّل الحوار', () => { void play(); }, { cls: heard ? '' : 'primary', icon: 'play' }) : null,
       !shown ? btn('فرجيني الكتابة', () => { shown = true; draw(); actionsRow(heard); }, { cls: 'quiet' }) : null,
       heard || shown ? btn('كمّل', next, { cls: 'primary', icon: 'next' }) : null);
   }

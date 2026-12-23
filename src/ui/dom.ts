@@ -65,11 +65,11 @@ export function toast(msg: string): void {
 }
 
 /** بديل confirm(): بيشتغل بكل مكان، ومفهوم لقارئ الشاشة */
-export function ask(title: string, text: string, yes: string): Promise<boolean> {
+export function ask(title: string, text: string, yes: string, cls = 'danger'): Promise<boolean> {
   return new Promise((resolve) => {
     const d = el('dialog', { class: 'modal', 'aria-labelledby': 'modal-title' },
       el('h2', { id: 'modal-title' }, title), el('p', {}, text),
-      el('div', { class: 'row' }, btn(yes, () => d.close('yes'), { cls: 'danger' }), btn('لأ، رجوع', () => d.close(), { cls: 'quiet' })));
+      el('div', { class: 'row' }, btn(yes, () => d.close('yes'), { cls }), btn('لأ، رجوع', () => d.close(), { cls: 'quiet' })));
     d.addEventListener('close', () => { resolve(d.returnValue === 'yes'); d.remove(); });
     document.body.append(d);
     d.showModal();

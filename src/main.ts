@@ -1,10 +1,10 @@
 import './styles/app.css';
 import { applyTheme, type View } from './app';
-import { stopSpeaking } from './core/speech';
-import { el, toast } from './ui/dom';
+import { onSilent, stopSpeaking } from './core/speech';
+import { ask, el, toast } from './ui/dom';
 import { icon } from './ui/icons';
 import { aboutView, alphabetView, appointmentView, appointmentsView, callView, callsView, gameView, gamesView, kitView, rescueView, soundView, soundsView, streetView } from './views/kit';
-import { mapView, meView, placementView, todayView } from './views/main-views';
+import { audioHelpView, mapView, meView, placementView, todayView } from './views/main-views';
 import { replayView, sceneView } from './views/replay';
 import { mistakesView, reviewView } from './views/review';
 import { stationView } from './views/station';
@@ -18,7 +18,7 @@ const ROUTES: Record<string, [View, string, string]> = {
   rescue: [rescueView, 'جمل النجاة', 'kit'], 'about-me': [aboutView, 'احكي عن حالك', 'kit'], calls: [callsView, 'مكالمة تلفون', 'kit'], call: [callView, 'مكالمة تلفون', 'kit'],
   sounds: [soundsView, 'النطق', 'kit'], sound: [soundView, 'النطق', 'kit'], alphabet: [alphabetView, 'الحروف', 'kit'], street: [streetView, 'شارع برلين', 'kit'],
   games: [gamesView, 'ألعاب', 'kit'], game: [gameView, 'ألعاب', 'kit'], mistakes: [mistakesView, 'دفتر الأخطاء', 'kit'],
-  me: [meView, 'تقدّمي', 'me'],
+  me: [meView, 'تقدّمي', 'me'], 'audio-help': [audioHelpView, 'مشكلة بالصوت', 'me'],
 };
 /** روابط النسخة القديمة لسا بتشتغل */
 const OLD: Record<string, string> = { home: 'today', lessons: 'map', cards: 'review', slang: 'street' };
@@ -57,6 +57,14 @@ function route(): void {
   }
   first = false;
 }
+
+/* مرة وحدة بالزيارة: إذا الجهاز ما نطق، منقول للطالب بدل ما يضل يكبس */
+let told = false;
+onSilent(() => {
+  if (told || location.hash === '#audio-help' || document.hidden) return;
+  told = true;
+  void ask('ما طلع صوت', 'جهازك ما قدر ينطق الجملة. في كم خطوة بسيطة بتحلها.', 'فرجيني الحل', 'primary').then((yes) => { if (yes) location.hash = '#audio-help'; });
+});
 
 applyTheme();
 window.addEventListener('hashchange', route);

@@ -1,5 +1,5 @@
 import type { Phrase } from './content/types';
-import { speak } from './core/speech';
+import { speak, type SpeakOutcome } from './core/speech';
 import { Store } from './core/store';
 import { fillAr, fillDe, fillPhrase } from './core/text';
 
@@ -14,7 +14,7 @@ export const P = (p: Phrase) => fillPhrase(p, store.state.profile);
 
 export type Pace = 'normal' | 'slow' | 'fast';
 /** ينطق بسرعة الطالب المختارة */
-export function say(text: string, pace: Pace = 'normal', voice = 0): Promise<void> {
+export function say(text: string, pace: Pace = 'normal', voice = 0): Promise<SpeakOutcome> {
   const r = store.state.settings.rate;
   return speak(D(text), { rate: pace === 'slow' ? 0.6 : pace === 'fast' ? Math.max(1.15, r + 0.2) : r, voice });
 }

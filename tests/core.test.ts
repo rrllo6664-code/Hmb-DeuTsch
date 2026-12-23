@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { findScenes } from '../src/core/find-scene';
 import { INTERVALS, KEY, NEW_PER_DAY, Store, sanitize, type Backend } from '../src/core/store';
 import { defaultProfile, fillAr, fillDe, fold, similarity } from '../src/core/text';
+import { germanVoices } from '../src/core/speech';
 import { checkTrain, trainText } from '../src/core/train';
 
 function memory(init: Record<string, string> = {}): Backend & { data: Record<string, string> } {
@@ -149,5 +150,13 @@ describe('البحث عن المشهد من قصة الطالب', () => {
   it('بلا تطابق بيرجّع فاضي بدل ما يخترع', () => {
     expect(findScenes('زززز ققققق')).toEqual([]);
     expect(findScenes('')).toEqual([]);
+  });
+});
+
+describe('اختيار الصوت', () => {
+  const v = (name: string, lang: string, localService = true) => ({ name, lang, localService }) as SpeechSynthesisVoice;
+  it('الألماني بس، والعادي قبل الكرتوني، والمحلي قبل الأونلاين', () => {
+    const list = germanVoices([v('Samantha', 'en-US'), v('Eddy (German)', 'de-DE'), v('Google Deutsch', 'de-DE', false), v('Anna', 'de-DE'), v('German', 'de_DE')]);
+    expect(list.map((x) => x.name)).toEqual(['Anna', 'German', 'Google Deutsch', 'Eddy (German)']);
   });
 });
