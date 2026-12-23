@@ -1,7 +1,8 @@
 import { A, D, P, say, store, type View } from '../app';
 import { phrasesOf, station, stationsOf, wordsOf } from '../content';
+import { stationSpoken } from '../content/spoken';
 import type { NpcTurn, Phrase, Rule, Station, Turn, YouTurn } from '../content/types';
-import { canSpeak, stopSpeaking } from '../core/speech';
+import { canSpeak, clipUrl, fetchClips, stopSpeaking } from '../core/speech';
 import { pick, shuffle } from '../core/text';
 import { add, btn, de, el, iconBtn, link, set, type Child } from '../ui/dom';
 import { icon } from '../ui/icons';
@@ -237,6 +238,11 @@ export const stationView: View = (host, id) => {
   if (!s) { host.append(el('h1', { tabindex: '-1' }, 'هالمحطة مش موجودة'), link('ارجع للخريطة', '#map', { cls: 'primary' })); return; }
   const steps = stationSteps(s);
   let clean: void | (() => void);
+  /* أصوات المحطة بتنزل من هلق، حتى ما تتأخر أو تنقطع بالباص */
+  let here = true;
+  const urls: string[] = [];
+  stationSpoken(s, (_, ...texts) => { for (const t of texts) { const u = t && clipUrl(D(t)); if (u) urls.push(u); } });
+  void fetchClips(urls, undefined, () => here);
 
   function overview(): void {
     const at = store.stationStep(s!.id);
@@ -269,7 +275,7 @@ export const stationView: View = (host, id) => {
     host.querySelector('h1')?.focus();
   }
   overview();
-  return () => clean?.();
+  return () => { here = false; clean?.(); };
 };
 
 export function wordList(id: string): Child {

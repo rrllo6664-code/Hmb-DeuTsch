@@ -12,7 +12,7 @@ function serviceWorker(): Plugin {
     apply: 'build',
     writeBundle({ dir }) {
       const files = readdirSync(dir!, { recursive: true, withFileTypes: true })
-        .filter((f) => f.isFile() && !['og-image.png', 'service-worker.js'].includes(f.name))
+        .filter((f) => f.isFile() && !f.name.endsWith('.mp3') && !['og-image.png', 'service-worker.js'].includes(f.name))
         .map((f) => `${f.parentPath}/${f.name}`.slice(dir!.length + 1).replaceAll('\\', '/'))
         .sort();
       const hash = createHash('sha256');

@@ -17,7 +17,10 @@ const jobs = [
 ];
 const mock = () => {
   localStorage.setItem('hm-deutsch-v4', localStorage.getItem('hm-deutsch-v4') ?? JSON.stringify({ placed: true }));
-  window.speechSynthesis.speak = (u) => setTimeout(() => u.onend?.(new Event('end')), 5);
+  /* أي نص بيوصل لصوت الجهاز يعني ما إله مقطع جاهز */
+  window.noClip = [];
+  window.speechSynthesis.speak = (u) => { window.noClip.push(u.text); u.onstart?.(new Event('start')); setTimeout(() => u.onend?.(new Event('end')), 5); };
+  HTMLMediaElement.prototype.play = function () { setTimeout(() => { this.onplaying?.(new Event('playing')); this.onended?.(new Event('ended')); }, 5); return Promise.resolve(); };
 };
 const b = await chromium.launch();
 let failed = 0;
@@ -53,6 +56,8 @@ async function run(job) {
     }
     return { ok: false, why: 'ما خلصت', seen: seen.slice(-8), text: document.querySelector('main').innerText.slice(0, 300), over };
   });
+  const noClip = await p.evaluate(() => window.noClip);
+  if (noClip.length) errors.push('بلا مقطع صوت: ' + [...new Set(noClip)].join(' / '));
   if (!res.ok || errors.length || res.over > 0) { failed++; console.log('✗', job, res.why ?? '', errors.join(' | '), res.over ? `عرض زايد ${res.over}px` : '', JSON.stringify((res.seen ?? []).slice(-6))); if (shots) await p.screenshot({ path: `${shots}/fail-${job}.png` }); }
   await c.close();
 }

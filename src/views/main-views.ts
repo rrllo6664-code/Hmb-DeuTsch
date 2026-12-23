@@ -4,7 +4,7 @@ import { placement } from '../content/extras';
 import { scenes } from '../content/scenes';
 import { homeCities, jobs } from '../content/extras';
 import { LEVELS, type Level, type TrainStep } from '../content/types';
-import { canRecognize, canSpeak, missingGermanVoice, voiceCount } from '../core/speech';
+import { canRecognize, allClips, canSpeak, clipError, fetchClips, voiceCount } from '../core/speech';
 import { DAILY_GOAL, SOLID, type Settings } from '../core/store';
 import { parseTrain, trainText } from '../core/train';
 import { add, ask, btn, de, el, iconBtn, link, reducedMotion, set, toast, type Child } from '../ui/dom';
@@ -203,6 +203,19 @@ export const meView: View = (host) => {
     setTimeout(() => URL.revokeObjectURL(url), 2000);
   };
 
+  let downloading = false;
+  let here = true;
+  const download = async (e: MouseEvent) => {
+    const b = e.currentTarget as HTMLButtonElement;
+    if (downloading) return;
+    if (!navigator.serviceWorker.controller) { toast('افتح التطبيق مرة تانية وجرّب، لسا عم يتجهّز.'); return; }
+    downloading = true;
+    const urls = allClips();
+    const n = await fetchClips(urls, (d) => { b.textContent = `عم ينزل ${Math.floor((d / urls.length) * 100)}%`; }, () => here);
+    downloading = false;
+    b.textContent = n === urls.length ? 'نزلت كلها' : 'كمّل التنزيل';
+  };
+
   add(host, [
     head(st.profileSet ? st.profile.name : 'تقدّمي'),
     !store.saved ? el('p', { class: 'warn' }, 'متصفحك مانع الحفظ (ممكن تصفح خفي). تقدّمك بيروح لما تسكّر الصفحة.') : null,
@@ -212,30 +225,18 @@ export const meView: View = (host) => {
     el('h2', {}, 'الإعدادات'),
     el('div', { class: 'form' }, field('الألوان', 's-theme', theme), field('سرعة الصوت', 's-rate', rate),
       canRecognize ? el('div', { class: 'field wide check' }, rec, el('label', { for: 's-rec' }, el('b', {}, 'فحص كلامي تلقائيًا'), el('span', { class: 'sub' }, 'المتصفح ممكن يبعت صوتك لسيرفرات الشركة اللي عملته (متل Google أو Apple) ليحوّله لنص. بلاه، تسجيلك بيضل على جهازك وإنت بتقيّم حالك.'))) : null),
-    !canSpeak ? el('p', { class: 'warn' }, 'هالمتصفح ما بيدعم النطق. جرّب Chrome أو Safari أو Edge.') : missingGermanVoice() ? el('p', { class: 'warn' }, 'ما في صوت ألماني على جهازك. نزّل واحد من إعدادات اللغة (تحويل النص لكلام) ليصير النطق صحيح.') : null,
-    el('div', { class: 'row start' }, link('ما عم تسمع صوت؟', '#audio-help', { icon: 'speaker' })),
+    !canSpeak ? el('p', { class: 'warn' }, 'هالمتصفح ما بيدعم النطق. جرّب Chrome أو Safari أو Edge.') : null,
+    'serviceWorker' in navigator ? el('p', { class: 'sub' }, 'الأصوات بتنزل لحالها وإنت عم تتعلم. إذا بدك كلها بلا إنترنت، نزّلها مرة وحدة (حوالي 24 ميغا).') : null,
+    el('div', { class: 'row start' }, 'serviceWorker' in navigator ? btn('نزّل كل الأصوات', download) : null, link('ما عم تسمع صوت؟', '#audio-help', { cls: 'quiet', icon: 'speaker' })),
     el('h2', {}, 'نسخة احتياطية'), el('p', { class: 'sub' }, 'تقدّمك على هالجهاز بس. صدّر نسخة إذا بدك تنقله أو تحميه.'),
     el('div', { class: 'row start' }, btn('صدّر ملف', exportFile), btn('انسخها كنص', () => { navigator.clipboard.writeText(store.exportData()).then(() => toast('انتسخت. الصقها بمكان آمن.'), () => toast('المتصفح ما سمح بالنسخ')); }), btn('استعد نسخة', () => file.click()), file,
       btn('امسح كلشي', async () => { if (await ask('مسح كل التقدّم', 'ما في رجعة. صدّر نسخة قبل إذا مش متأكد.', 'امسح')) { store.reset(); applyTheme(); location.hash = '#today'; } }, { cls: 'danger quiet' })),
   ] as Child);
+  return () => { here = false; };
 };
 
 /* ---------- ما في صوت ---------- */
-const FIXES: Record<'ios' | 'android' | 'other', [string, string[]][]> = {
-  ios: [
-    ['الوضع الصامت', ['شيل الموبايل عن الصامت: المفتاح أو الزر الجانبي، أو الجرس بمركز التحكم. الصامت بيسكّت النطق حتى لو الفيديوهات شغّالة.', 'علّي الصوت بالأزرار وإنت عم تسمع الجملة، مش قبل.']],
-    ['صوت ألماني', ['الإعدادات، ثم إمكانية الوصول، ثم المحتوى المنطوق أو «القراءة والنطق»، ثم الأصوات، ثم الألمانية.', 'نزّل صوت Anna، وسكّر التطبيق وافتحه من جديد.']],
-  ],
-  android: [
-    ['صوت الوسائط', ['اكبس زر رفع الصوت وإنت عم تسمع الجملة، وتأكد إن «الوسائط» مش عالصفر. صوت الرنّة شي تاني.', 'إذا موصول بسماعة بلوتوث، افصلها وجرّب.']],
-    ['محرّك النطق', ['نزّل أو حدّث «Speech Recognition & Synthesis» من Google على متجر Play.', 'بإعدادات الموبايل دوّر على «تحويل النص إلى كلام»، واختار محرّك Google.', 'من إعدادات المحرّك: تثبيت بيانات الصوت، ثم Deutsch.', 'سكّر المتصفح وافتحه من جديد.']],
-  ],
-  other: [['جهازك', ['تأكد إن الصوت مش مكتوم، وإن التبويب نفسه مش مكتوم.', 'نزّل صوت ألماني من إعدادات اللغة أو تحويل النص إلى كلام، وافتح المتصفح من جديد.']]],
-};
 export const audioHelpView: View = (host) => {
-  const ua = navigator.userAgent;
-  const kind = /iPhone|iPad|iPod/.test(ua) || (/Mac/.test(ua) && navigator.maxTouchPoints > 1) ? 'ios' : /Android/.test(ua) ? 'android' : 'other';
-  const inApp = /FBAN|FBAV|Instagram|WhatsApp|Telegram|TikTok|musical_ly|; wv\)/i.test(ua);
   const out = el('div', { 'aria-live': 'polite' });
   const test = btn('جرّب الصوت', async () => {
     set(out, el('p', { class: 'cue' }, 'لازم تسمع هلق: ', de('Guten Tag! Hören Sie mich?')));
@@ -243,12 +244,18 @@ export const audioHelpView: View = (host) => {
     if (r === 'stopped') return;
     const c = voiceCount();
     set(out, r === 'silent'
-      ? el('p', { class: 'warn' }, 'جهازك ما قدر يبدا النطق. المشكلة بمحرّك النطق أو الصوت الألماني، مش بمستوى الصوت.')
-      : el('p', { class: 'tip' }, 'الجهاز بيقول إنه نطق الجملة. إذا ما سمعت شي، المشكلة بالصامت أو بمستوى الصوت.'),
-    el('p', { class: 'sub' }, `للدعم: أصوات الجهاز ${c.all}، منها ألماني ${c.german}، والنتيجة ${r === 'silent' ? 'ما بلّش' : 'اشتغل'}.`));
+      ? el('p', { class: 'warn' }, 'المقطع ما اشتغل. تأكد إنك على الإنترنت، وجرّب متصفح تاني (Chrome أو Safari).')
+      : el('p', { class: 'tip' }, 'المقطع اشتغل للآخر. إذا ما سمعت شي، المشكلة بمستوى الصوت أو بسماعة موصولة.'),
+    el('p', { class: 'sub' }, `للدعم: النتيجة ${r === 'silent' ? 'ما بلّش' : 'اشتغل'}${clipError() ? `، خطأ ${clipError()}` : ''}، أصوات الجهاز ${c.all}، منها ألماني ${c.german}.`));
   }, { cls: 'primary big', icon: 'speaker' });
   add(host, [head('ما عم تسمع صوت؟', 'اكبس الزر وشوف شو بيقلك.', ['تقدّمي', '#me']),
-    inApp ? el('p', { class: 'warn' }, 'إنت فاتح الموقع من جوّا تطبيق تاني، وهون النطق غالبًا ما بيشتغل. افتح الرابط بـ Chrome أو Safari.') : null,
-    canSpeak ? el('div', { class: 'row start' }, test) : el('p', { class: 'warn' }, 'هالمتصفح ما بيدعم النطق أبدًا. افتح الموقع بـ Chrome أو Safari.'), out,
-    FIXES[kind].map(([title, steps]) => el('section', {}, el('h2', {}, title), el('ol', { class: 'points' }, steps.map((x) => el('li', {}, x)))))]);
+    el('div', { class: 'row start' }, test), out,
+    el('ol', { class: 'points' }, [
+      'علّي الصوت بأزرار الموبايل وإنت عم تسمع الجملة، مش قبل. صوت الوسائط غير صوت الرنّة.',
+      'شيل الموبايل عن الصامت وعن «عدم الإزعاج».',
+      'افصل البلوتوث. كتير مرات الصوت بيكون طالع من سماعة أو سيارة موصولة.',
+      'إذا فاتح الرابط من جوّا واتساب أو فيسبوك، افتحه بـ Chrome أو Safari.',
+      'سكّر التطبيق تمامًا وافتحه من جديد.',
+    ].map((x) => el('li', {}, x))),
+    el('p', { class: 'sub' }, 'الجمل اللي فيها اسمك أو مدينة مش معروفة بينطقها صوت الجهاز نفسه. إذا ما عنده صوت ألماني، بتسمع مثال بداله.')]);
 };

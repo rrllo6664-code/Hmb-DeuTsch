@@ -1,6 +1,32 @@
-/** الصوت: نطق من الجهاز، تسجيل محلي، وفحص كلام اختياري. كل شي بيشتغل حتى لو المتصفح ما بيدعمه. */
+import clipIds from '../content/audio-ids.json';
+import { clipName } from './clips';
 
-export const canSpeak = typeof window !== 'undefined' && 'speechSynthesis' in window && 'SpeechSynthesisUtterance' in window;
+/**
+ * الصوت: مقاطع جاهزة أول، وصوت الجهاز بس للنصوص اللي ما إلها مقطع (متل اسم الطالب).
+ * ومعه تسجيل محلي وفحص كلام اختياري.
+ */
+const canPlay = typeof window !== 'undefined' && typeof Audio !== 'undefined';
+const clips = new Set<string>(clipIds);
+export const clipUrl = (text: string): string | null => { const id = clipName(text); return clips.has(id) ? `audio/${id}.mp3` : null; };
+/** سبب آخر فشل للمقطع، للدعم */
+export const clipError = (): string => (player?.error ? `${player.error.code}` : '');
+/** ينزّل مقاطع مسبقًا لتشتغل بلا إنترنت. الـ service worker بيخزنها. بيرجّع كم مقطع نزل. */
+export async function fetchClips(urls: string[], progress: (done: number) => void = () => {}, active: () => boolean = () => true): Promise<number> {
+  if (!navigator.serviceWorker?.controller) return 0;
+  const queue = [...new Set(urls)];
+  let ok = 0;
+  await Promise.all(Array.from({ length: 4 }, async () => {
+    while (queue.length && active()) {
+      try { if ((await fetch(queue.shift()!)).ok) ok++; } catch { /* بلا شبكة */ }
+      progress(ok);
+    }
+  }));
+  return ok;
+}
+export const allClips = (): string[] => clipIds.map((id) => `audio/${id}.mp3`);
+
+const canTts = typeof window !== 'undefined' && 'speechSynthesis' in window && 'SpeechSynthesisUtterance' in window;
+export const canSpeak = canPlay || canTts;
 
 /** أصوات Apple التجريبية: بتحكي ألماني بس بنبرة كرتونية ما بتنفع للتعلّم */
 const NOVELTY = /^(eddy|flo|grandma|grandpa|oma|opa|reed|rocko|sandy|shelley)\b/i;
@@ -13,15 +39,15 @@ export function germanVoices(all: SpeechSynthesisVoice[]): SpeechSynthesisVoice[
 
 let voices: SpeechSynthesisVoice[] = [];
 function loadVoices(): void {
-  if (canSpeak) voices = germanVoices(speechSynthesis.getVoices());
+  if (canTts) voices = germanVoices(speechSynthesis.getVoices());
 }
-if (canSpeak) {
+if (canTts) {
   loadVoices();
   speechSynthesis.addEventListener?.('voiceschanged', loadVoices);
 }
 /** المتصفح بيدعم النطق بس ما في صوت ألماني على الجهاز */
-export const missingGermanVoice = (): boolean => canSpeak && speechSynthesis.getVoices().length > 0 && voices.length === 0;
-export const voiceCount = (): { all: number; german: number } => ({ all: canSpeak ? speechSynthesis.getVoices().length : 0, german: voices.length });
+export const missingGermanVoice = (): boolean => canTts && speechSynthesis.getVoices().length > 0 && voices.length === 0;
+export const voiceCount = (): { all: number; german: number } => ({ all: canTts ? speechSynthesis.getVoices().length : 0, german: voices.length });
 
 /** بينادى لما نطلب صوت والجهاز ما يبدا أبدًا */
 let silent: () => void = () => {};
@@ -35,15 +61,76 @@ let cancelledAt = -Infinity;
 let live: SpeechSynthesisUtterance | null = null;
 export function stopSpeaking(): void {
   current++;
-  if (canSpeak && (speechSynthesis.speaking || speechSynthesis.pending)) { speechSynthesis.cancel(); cancelledAt = performance.now(); }
+  endClip?.();
+  if (canTts && (speechSynthesis.speaking || speechSynthesis.pending)) { speechSynthesis.cancel(); cancelledAt = performance.now(); }
 }
 
 export type SpeakOutcome = 'played' | 'stopped' | 'silent';
-/** voice: 0 للشخص التاني بالحوار، 1 لجواب الطالب. الوعد بينتهي لما يخلص الصوت أو ينقطع. */
-export function speak(text: string, opts: { rate?: number; voice?: number } = {}): Promise<SpeakOutcome> {
-  if (!canSpeak) return Promise.resolve('silent');
-  /* cancel() وبعدها speak() فورًا بيسكّت الصوت على بعض الموبايلات: منلغي بس إذا في صوت شغّال، ومنستنى لحظة بعد أي إلغاء */
+
+/** جزء من الثانية سكوت، بس لفتح الصوت بأول كبسة */
+const SILENCE = 'data:audio/wav;base64,UklGRiwAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQgAAACAgICAgICAgA==';
+/* عنصر صوت واحد لكل التطبيق: الآيفون بيسمح يشتغل لحاله بعد أول كبسة بس إذا ضل نفس العنصر */
+const player = canPlay ? new Audio() : null;
+let endClip: (() => void) | null = null;
+if (player) {
+  player.preload = 'auto';
+  const unlock = () => {
+    if (player.src) return;
+    player.src = SILENCE;
+    void player.play().catch(() => { /* الكبسة الجاية */ });
+  };
+  window.addEventListener('click', unlock, { once: true, capture: true });
+}
+
+function playClip(url: string, rate: number): Promise<SpeakOutcome> {
+  const a = player!;
+  return new Promise((resolve) => {
+    let finished = false;
+    const finish = (r: SpeakOutcome) => {
+      if (finished) return;
+      finished = true;
+      window.clearTimeout(cap);
+      a.onended = a.onerror = a.onplaying = null;
+      if (endClip === stop) endClip = null;
+      resolve(r);
+    };
+    const stop = () => { a.pause(); finish('stopped'); };
+    let cap = window.setTimeout(() => finish('silent'), 8000);
+    endClip = stop;
+    a.onended = () => finish('played');
+    a.onerror = () => finish('silent');
+    a.onplaying = () => { window.clearTimeout(cap); cap = window.setTimeout(() => finish('played'), ((a.duration || 60) / rate) * 1000 + 3000); };
+    a.src = url;
+    a.preservesPitch = true;
+    a.defaultPlaybackRate = rate;
+    a.playbackRate = rate;
+    /* NotAllowed: المتصفح بده كبسة أول، وهاد مش عطل */
+    a.play().catch((e: DOMException) => finish(e.name === 'NotAllowedError' || e.name === 'AbortError' ? 'stopped' : 'silent'));
+  });
+}
+
+interface SpeakOptions { rate?: number; voice?: number; /** نص بديل إله مقطع جاهز، إذا الجهاز ما قدر ينطق النص الأصلي */ fallback?: string }
+/** الوعد بينتهي لما يخلص الصوت أو ينقطع. لازم play() تنادى بنفس الكبسة، فما في await قبلها. */
+export async function speak(text: string, opts: SpeakOptions = {}): Promise<SpeakOutcome> {
   stopSpeaking();
+  const run = current;
+  const rate = opts.rate ?? 0.9;
+  const url = canPlay ? clipUrl(text) : null;
+  if (url) {
+    const r = await playClip(url, rate);
+    if (r !== 'silent' || run !== current) return run === current ? r : 'stopped';
+  }
+  const spare = canPlay && opts.fallback ? clipUrl(opts.fallback) : null;
+  let r: SpeakOutcome = 'silent';
+  if (canTts && !(spare && wasSilent)) r = await deviceSpeak(text, opts);
+  if (r === 'silent' && spare && run === current) r = await playClip(spare, rate);
+  if (r === 'silent' && run === current) silent();
+  return r;
+}
+
+/** صوت الجهاز. voice: 0 للشخص التاني بالحوار، 1 لجواب الطالب. */
+function deviceSpeak(text: string, opts: SpeakOptions): Promise<SpeakOutcome> {
+  /* cancel() وبعدها speak() فورًا بيسكّت الصوت على بعض الموبايلات: منلغي بس إذا في صوت شغّال، ومنستنى لحظة بعد أي إلغاء */
   const pause = 80 - (performance.now() - cancelledAt);
   const run = current;
   if (!voices.length) loadVoices();
@@ -55,7 +142,7 @@ export function speak(text: string, opts: { rate?: number; voice?: number } = {}
       finished = true;
       window.clearTimeout(cap);
       resolve(r);
-      if (r === 'silent') { wasSilent = true; silent(); }
+      if (r === 'silent') wasSilent = true;
     };
     /* بعض المتصفحات ما بترسل onend: منحط حد أعلى تقديري */
     let cap = window.setTimeout(() => finish(run !== current ? 'stopped' : 'silent'), wasSilent ? 1500 : 5000);

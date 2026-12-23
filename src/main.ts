@@ -63,7 +63,7 @@ let told = false;
 onSilent(() => {
   if (told || location.hash === '#audio-help' || document.hidden) return;
   told = true;
-  void ask('ما طلع صوت', 'جهازك ما قدر ينطق الجملة. في كم خطوة بسيطة بتحلها.', 'فرجيني الحل', 'primary').then((yes) => { if (yes) location.hash = '#audio-help'; });
+  void ask('ما طلع صوت', 'ما قدرنا نشغّل الصوت. تأكد من الإنترنت، أو شوف الخطوات.', 'فرجيني الحل', 'primary').then((yes) => { if (yes) location.hash = '#audio-help'; });
 });
 
 applyTheme();

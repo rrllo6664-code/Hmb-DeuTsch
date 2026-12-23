@@ -68,8 +68,8 @@ export function trainTask(raw: TrainStep, done: (ok: boolean) => void): HTMLElem
     if (res.ok) {
       solved = true;
       draw();
-      const said = placed.map((t) => t.text).join(' ');
-      void say(capitalize(said));
+      const alt = raw.alt?.find((a) => D(trainText(a)).toLowerCase().startsWith(placed.map((t) => t.text).join(' ').toLowerCase()));
+      void say(alt ? capitalize(trainText(alt)) : trainText(raw.de));
       set(note, res.usual ? el('div', {}, el('p', { class: 'verdict ok' }, icon('check'), el('span', {}, 'الفعل بمكانه، وهالترتيب ممكن.')), el('p', { class: 'cue' }, 'بس الأشيع: ', el('b', {}, de(D(res.usual))))) : el('p', { class: 'verdict ok' }, icon('check'), firstTry ? 'تمام! اقراها هلق بصوت عالي.' : 'هيك صح. اقراها بصوت عالي.'));
       yard.hidden = true;
       const next = btn('كمّل', () => done(firstTry), { cls: 'primary', icon: 'next' });
@@ -86,7 +86,7 @@ export function trainTask(raw: TrainStep, done: (ok: boolean) => void): HTMLElem
         placed.splice(0, placed.length, ...tiles);
         solved = true;
         draw();
-        void say(right);
+        void say(trainText(raw.de));
         yard.hidden = true;
         set(note, el('p', { class: 'verdict' }, 'اسمعها، وعيدها بصوت عالي مرتين.'));
         set(actions, btn('كمّل', () => done(false), { cls: 'primary', icon: 'next' }));
@@ -206,7 +206,7 @@ export function speakTask(o: SpeakOpts): HTMLElement {
       trap(),
       el('p', { class: 'cue' }, 'كيف كانت معك؟'),
       el('div', { class: 'row rate' }, rate('قلتها', 'ok', 'good'), rate('قريبة', 'close', ''), rate('سكتت', 'miss', 'bad')));
-    void say(target[0], 'normal', 1);
+    void say(o.models[0]![0], 'normal', 1);
     box.querySelector<HTMLElement>('.rate .btn')?.focus({ preventScroll: true });
   }
 
