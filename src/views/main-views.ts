@@ -227,7 +227,7 @@ export const meView: View = (host) => {
       canRecognize ? el('div', { class: 'field wide check' }, rec, el('label', { for: 's-rec' }, el('b', {}, 'فحص كلامي تلقائيًا'), el('span', { class: 'sub' }, 'المتصفح ممكن يبعت صوتك لسيرفرات الشركة اللي عملته (متل Google أو Apple) ليحوّله لنص. بلاه، تسجيلك بيضل على جهازك وإنت بتقيّم حالك.'))) : null),
     !canSpeak ? el('p', { class: 'warn' }, 'هالمتصفح ما بيدعم النطق. جرّب Chrome أو Safari أو Edge.') : null,
     'serviceWorker' in navigator ? el('p', { class: 'sub' }, 'الأصوات بتنزل لحالها وإنت عم تتعلم. إذا بدك كلها بلا إنترنت، نزّلها مرة وحدة (حوالي 24 ميغا).') : null,
-    el('div', { class: 'row start' }, 'serviceWorker' in navigator ? btn('نزّل كل الأصوات', download) : null, link('ما عم تسمع صوت؟', '#audio-help', { cls: 'quiet', icon: 'speaker' })),
+    el('div', { class: 'row start' }, 'serviceWorker' in navigator ? btn('نزّل كل الأصوات', download) : null, link('ما عم تسمع صوت؟', '#audio-help', { cls: 'quiet', icon: 'speaker' }), link('عن التطبيق', '#about', { cls: 'quiet' })),
     el('h2', {}, 'نسخة احتياطية'), el('p', { class: 'sub' }, 'تقدّمك على هالجهاز بس. صدّر نسخة إذا بدك تنقله أو تحميه.'),
     el('div', { class: 'row start' }, btn('صدّر ملف', exportFile), btn('انسخها كنص', () => { navigator.clipboard.writeText(store.exportData()).then(() => toast('انتسخت. الصقها بمكان آمن.'), () => toast('المتصفح ما سمح بالنسخ')); }), btn('استعد نسخة', () => file.click()), file,
       btn('امسح كلشي', async () => { if (await ask('مسح كل التقدّم', 'ما في رجعة. صدّر نسخة قبل إذا مش متأكد.', 'امسح')) { store.reset(); applyTheme(); location.hash = '#today'; } }, { cls: 'danger quiet' })),
@@ -258,4 +258,14 @@ export const audioHelpView: View = (host) => {
       'سكّر التطبيق تمامًا وافتحه من جديد.',
     ].map((x) => el('li', {}, x))),
     el('p', { class: 'sub' }, 'الجمل اللي فيها اسمك أو مدينة مش معروفة بينطقها صوت الجهاز نفسه. إذا ما عنده صوت ألماني، بتسمع مثال بداله.')]);
+};
+
+/* ---------- عن التطبيق ---------- */
+export const aboutAppView: View = (host) => {
+  add(host, [head('عن التطبيق', 'HM Deutsch: احكي ألماني من أول دقيقة.', ['تقدّمي', '#me']),
+    el('section', { class: 'panel' }, el('span', { class: 'sub' }, 'المطوّر'), el('h2', {}, 'حسام الصباغ'), el('p', { lang: 'en', dir: 'ltr', class: 'latin' }, 'Hussam Alsabbagh')),
+    el('h2', {}, 'ليش هالتطبيق؟'),
+    el('p', {}, 'كتير منا تعلّم القواعد، ولما حدا حكى معه بالألماني سكت. هون بتحكي أول بمواقف حقيقية، والقاعدة بتجي بعدين بسطر واحد.'),
+    el('p', {}, 'التطبيق مجاني وبلا حساب، وتقدّمك بيضل على جهازك.'),
+    el('div', { class: 'row start' }, link('الخصوصية و Impressum', 'privacy.html', { cls: 'quiet' }))]);
 };

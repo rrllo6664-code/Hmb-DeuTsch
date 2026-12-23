@@ -61,7 +61,7 @@ a { color: inherit; }
 #nav a[aria-current] { color: var(--ink); font-weight: 600; box-shadow: inset 0 4px 0 var(--yellow); }
 main { max-width: 860px; margin: 0 auto; padding: 24px var(--side) 32px; display: flex; flex-direction: column; gap: 18px; min-height: 70vh; }
 :where(main > section, main > div, .runner, .step, .step > div, .scene, .scene > div, .results, .task) { display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; gap: 14px; }
-.foot { display: flex; justify-content: center; gap: 16px; padding: 24px 16px calc(96px + env(safe-area-inset-bottom, 0px)); color: var(--soft); font-size: .88rem; }
+.foot { display: flex; flex-wrap: wrap; justify-content: center; gap: 16px; padding: 24px 16px calc(96px + env(safe-area-inset-bottom, 0px)); color: var(--soft); font-size: .88rem; }
 #toast { position: fixed; z-index: 40; inset-inline: 16px; bottom: calc(92px + env(safe-area-inset-bottom, 0px)); width: fit-content; max-width: 440px; margin-inline: auto; padding: 12px 18px; border-radius: 8px; background: var(--ink); color: var(--bg); opacity: 0; visibility: hidden; transition: opacity .2s, visibility .2s; }
 #toast.show { opacity: 1; visibility: visible; }
 
@@ -343,3 +343,4 @@ blockquote { padding: 6px 18px; border-inline-start: 5px solid var(--yellow); fo
 }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
 @media print { .top, #nav, .foot, .btn, .audio { display: none !important; } }
+.panel .latin { font: 500 1.1rem/1.4 var(--german); text-align: right; }

@@ -4,7 +4,7 @@ import { onSilent, stopSpeaking } from './core/speech';
 import { ask, el, toast } from './ui/dom';
 import { icon } from './ui/icons';
 import { aboutView, alphabetView, appointmentView, appointmentsView, callView, callsView, gameView, gamesView, kitView, rescueView, soundView, soundsView, streetView } from './views/kit';
-import { audioHelpView, mapView, meView, placementView, todayView } from './views/main-views';
+import { aboutAppView, audioHelpView, mapView, meView, placementView, todayView } from './views/main-views';
 import { replayView, sceneView } from './views/replay';
 import { mistakesView, reviewView } from './views/review';
 import { stationView } from './views/station';
@@ -18,7 +18,7 @@ const ROUTES: Record<string, [View, string, string]> = {
   rescue: [rescueView, 'جمل النجاة', 'kit'], 'about-me': [aboutView, 'احكي عن حالك', 'kit'], calls: [callsView, 'مكالمة تلفون', 'kit'], call: [callView, 'مكالمة تلفون', 'kit'],
   sounds: [soundsView, 'النطق', 'kit'], sound: [soundView, 'النطق', 'kit'], alphabet: [alphabetView, 'الحروف', 'kit'], street: [streetView, 'شارع برلين', 'kit'],
   games: [gamesView, 'ألعاب', 'kit'], game: [gameView, 'ألعاب', 'kit'], mistakes: [mistakesView, 'دفتر الأخطاء', 'kit'],
-  me: [meView, 'تقدّمي', 'me'], 'audio-help': [audioHelpView, 'مشكلة بالصوت', 'me'],
+  me: [meView, 'تقدّمي', 'me'], about: [aboutAppView, 'عن التطبيق', 'me'], 'audio-help': [audioHelpView, 'مشكلة بالصوت', 'me'],
 };
 /** روابط النسخة القديمة لسا بتشتغل */
 const OLD: Record<string, string> = { home: 'today', lessons: 'map', cards: 'review', slang: 'street' };
