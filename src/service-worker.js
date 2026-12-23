@@ -1,7 +1,7 @@
 /* HM Deutsch: بيشتغل بلا إنترنت. الرقم والقائمة بينكتبوا تلقائيًا وقت البناء. */
 const CACHE = 'hm-deutsch-__VERSION__';
 /* المقاطع الصوتية أسماؤها بصمات وما بتتغيّر، فكاشها بيضل بين النسخ */
-const AUDIO = 'hm-audio-1';
+const AUDIO = 'hm-audio-2';
 const FILES = ['__FILES__'];
 
 self.addEventListener('install', (e) => {
@@ -9,7 +9,7 @@ self.addEventListener('install', (e) => {
 });
 self.addEventListener('activate', (e) => {
   /* منمسح كاشات التطبيق القديمة بس، مش كاشات مواقع تانية على نفس النطاق */
-  e.waitUntil(caches.keys().then((keys) => Promise.all(keys.filter((k) => k.startsWith('hm-deutsch-') && k !== CACHE).map((k) => caches.delete(k)))).then(() => self.clients.claim()));
+  e.waitUntil(caches.keys().then((keys) => Promise.all(keys.filter((k) => (k.startsWith('hm-deutsch-') && k !== CACHE) || (k.startsWith('hm-audio-') && k !== AUDIO)).map((k) => caches.delete(k)))).then(() => self.clients.claim()));
 });
 self.addEventListener('fetch', (e) => {
   const req = e.request;

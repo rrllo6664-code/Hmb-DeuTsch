@@ -1,4 +1,5 @@
 import clipIds from '../content/audio-ids.json';
+import { otherVoice, type VoiceId } from '../content/voices';
 import { clipName } from './clips';
 
 /**
@@ -6,8 +7,16 @@ import { clipName } from './clips';
  * ومعه تسجيل محلي وفحص كلام اختياري.
  */
 const canPlay = typeof window !== 'undefined' && typeof Audio !== 'undefined';
-const clips = new Set<string>(clipIds);
-export const clipUrl = (text: string): string | null => { const id = clipName(text); return clips.has(id) ? `audio/${id}.mp3` : null; };
+const mainClips = new Set<string>(clipIds.main);
+const otherClips = new Set<string>(clipIds.other);
+let teacher: VoiceId = 'anna';
+export const useVoice = (v: VoiceId): void => { teacher = v; };
+/** المقطع بصوت المعلّم المختار، وكلام الشخص التاني بالصوت التاني */
+export function clipUrl(text: string, as: VoiceId = teacher): string | null {
+  const id = clipName(text);
+  const who = otherClips.has(id) ? otherVoice(as) : mainClips.has(id) ? as : null;
+  return who && `audio/${who}/${id}.mp3`;
+}
 /** سبب آخر فشل للمقطع، للدعم */
 export const clipError = (): string => (player?.error ? `${player.error.code}` : '');
 /** ينزّل مقاطع مسبقًا لتشتغل بلا إنترنت. الـ service worker بيخزنها. بيرجّع كم مقطع نزل. */
@@ -23,7 +32,7 @@ export async function fetchClips(urls: string[], progress: (done: number) => voi
   }));
   return ok;
 }
-export const allClips = (): string[] => clipIds.map((id) => `audio/${id}.mp3`);
+export const allClips = (): string[] => [...clipIds.main.map((id) => `audio/${teacher}/${id}.mp3`), ...clipIds.other.map((id) => `audio/${otherVoice(teacher)}/${id}.mp3`)];
 
 const canTts = typeof window !== 'undefined' && 'speechSynthesis' in window && 'SpeechSynthesisUtterance' in window;
 export const canSpeak = canPlay || canTts;
@@ -109,13 +118,13 @@ function playClip(url: string, rate: number): Promise<SpeakOutcome> {
   });
 }
 
-interface SpeakOptions { rate?: number; voice?: number; /** نص بديل إله مقطع جاهز، إذا الجهاز ما قدر ينطق النص الأصلي */ fallback?: string }
+interface SpeakOptions { rate?: number; voice?: number; /** نص بديل إله مقطع جاهز، إذا الجهاز ما قدر ينطق النص الأصلي */ fallback?: string; /** صوت محدد، لتجربته قبل اختياره */ as?: VoiceId }
 /** الوعد بينتهي لما يخلص الصوت أو ينقطع. لازم play() تنادى بنفس الكبسة، فما في await قبلها. */
 export async function speak(text: string, opts: SpeakOptions = {}): Promise<SpeakOutcome> {
   stopSpeaking();
   const run = current;
   const rate = opts.rate ?? 0.9;
-  const url = canPlay ? clipUrl(text) : null;
+  const url = canPlay ? clipUrl(text, opts.as) : null;
   if (url) {
     const r = await playClip(url, rate);
     if (r !== 'silent' || run !== current) return run === current ? r : 'stopped';

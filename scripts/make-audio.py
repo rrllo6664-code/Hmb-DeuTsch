@@ -1,50 +1,49 @@
 """
-يولّد مقاطع الصوت من قائمة الجمل بمحرّك Piper المفتوح.
+يولّد مقاطع الصوت من قائمة الجمل بمحرّك Supertonic 3 المفتوح، لكل صوت بالتطبيق.
 
-    pip install piper-tts numpy
+    pip install sherpa-onnx numpy
     node scripts/list-audio.mjs list.json
-    python scripts/make-audio.py list.json <مجلد الأصوات> public/audio [جزء من كم]
+    python scripts/make-audio.py list.json <مجلد النموذج> public/audio [جزء/من كم]
 
-الصوت: de_DE-thorsten-high من مشروع Thorsten-Voice، رخصة CC0.
-voice 0 (الشخص التاني بالحوار) نفس الصوت بطبقة أخفض. جرّبنا kerstin-low وطلع أقل وضوحًا بكتير.
-بيولّد الناقص بس، فإضافة جملة جديدة ما بتعيد كلشي.
+النموذج: sherpa-onnx-supertonic-3-tts-int8 من إصدارات k2-fsa/sherpa-onnx.
+كل صوت بينقال فيه كلام الطالب والكلمات. وكلام الشخص التاني (voice 0) بيتولّد لـ anna و paul بس،
+لأن الشخص التاني دايمًا من الجنس التاني. بيولّد الناقص بس.
 """
 import json, os, subprocess, sys
 import numpy as np
-import onnxruntime as ort
-from piper_tts import PiperVoice, SynthesisConfig
+import sherpa_onnx as so
 
-items, voices, out = json.load(open(sys.argv[1], encoding='utf8')), sys.argv[2], sys.argv[3]
+VOICES = {'anna': 1, 'paul': 8, 'marie': 4, 'lena': 2}
+OTHER = ('anna', 'paul')
+
+items, d, out = json.load(open(sys.argv[1], encoding='utf8')), sys.argv[2].rstrip('/') + '/', sys.argv[3]
 part, of = (int(x) for x in (sys.argv[4] if len(sys.argv) > 4 else '0/1').split('/'))
-os.makedirs(out, exist_ok=True)
-model = next(os.path.join(r, f) for r, _, fs in os.walk(voices) for f in fs if f == 'de_DE-thorsten-high.onnx')
-p = PiperVoice.load(model)
-opts = ort.SessionOptions()
-opts.intra_op_num_threads = 1  # كم عملية مع بعض أسرع من خيوط كتيرة
-p.session = ort.InferenceSession(model, opts, providers=['CPUExecutionProvider'])
-LOWER = .9
+tts = so.OfflineTts(so.OfflineTtsConfig(model=so.OfflineTtsModelConfig(num_threads=1, supertonic=so.OfflineTtsSupertonicModelConfig(
+    duration_predictor=d + 'duration_predictor.int8.onnx', text_encoder=d + 'text_encoder.int8.onnx',
+    vector_estimator=d + 'vector_estimator.int8.onnx', vocoder=d + 'vocoder.int8.onnx',
+    tts_json=d + 'tts.json', unicode_indexer=d + 'unicode_indexer.bin', voice_style=d + 'voice.bin'))))
 
-def speak(text):
+def speak(text, sid):
     text = text.replace(' (m/w/d)', '').replace(' / ', ', ')
     if text[-1] not in '.!?':
         text += '.'
-    chunks = []
-    for sentence in p.phonemize(text):
-        audio = p.phoneme_ids_to_audio(p.phonemes_to_ids(sentence), SynthesisConfig(length_scale=1.08))
-        audio = audio[0] if isinstance(audio, tuple) else audio
-        chunks += [np.asarray(audio, dtype=np.float32).flatten(), np.zeros(int(p.config.sample_rate * .22), np.float32)]
-    a = np.concatenate(chunks[:-1])
-    loud = a[np.abs(a) > .01]
-    if len(loud):
-        a = a * min(.12 / float(np.sqrt(np.mean(loud ** 2))), .95 / float(np.max(np.abs(a))))
-    rate = p.config.sample_rate
+    g = so.GenerationConfig()
+    g.sid, g.num_steps, g.speed = sid, 12, 1.0
+    g.extra['lang'] = 'de'
+    r = tts.generate(text, g)
+    a, rate = np.array(r.samples, np.float32), r.sample_rate
+    loud = np.flatnonzero(np.abs(a) > .012 * max(1e-6, float(np.abs(a).max())) * 2)
+    a = a[max(0, loud[0] - int(rate * .05)):loud[-1] + int(rate * .08)]
+    body = a[np.abs(a) > .01]
+    a = a * min(.12 / float(np.sqrt(np.mean(body ** 2))), .95 / float(np.abs(a).max()))
     return np.concatenate([np.zeros(int(rate * .06), np.float32), a, np.zeros(int(rate * .12), np.float32)]), rate
 
-for i, it in enumerate(items):
-    path = f"{out}/{it['id']}.mp3"
+todo = [(v, it) for v in VOICES for it in items if it['voice'] == 1 or v in OTHER]
+for i, (v, it) in enumerate(todo):
+    path = f"{out}/{v}/{it['id']}.mp3"
     if i % of != part or os.path.exists(path):
         continue
-    a, rate = speak(it['text'])
-    pitch = ['-af', f'asetrate={rate * LOWER},aresample=22050,atempo={1 / LOWER:.4f}'] if it['voice'] == 0 else []
-    subprocess.run(['ffmpeg', '-v', 'error', '-y', '-f', 'f32le', '-ar', str(rate), '-ac', '1', '-i', '-', *pitch, '-ar', '22050', '-b:a', '32k', '-f', 'mp3', path + '.tmp'], input=a.tobytes(), check=True)
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    a, rate = speak(it['text'], VOICES[v])
+    subprocess.run(['ffmpeg', '-v', 'error', '-y', '-f', 'f32le', '-ar', str(rate), '-ac', '1', '-i', '-', '-ar', '24000', '-b:a', '32k', '-f', 'mp3', path + '.tmp'], input=a.tobytes(), check=True)
     os.rename(path + '.tmp', path)

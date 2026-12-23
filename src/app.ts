@@ -1,5 +1,5 @@
 import type { Phrase } from './content/types';
-import { speak, type SpeakOutcome } from './core/speech';
+import { speak, useVoice, type SpeakOutcome } from './core/speech';
 import { Store } from './core/store';
 import { defaultProfile, fillAr, fillDe, fillPhrase } from './core/text';
 
@@ -16,10 +16,12 @@ export type Pace = 'normal' | 'slow' | 'fast';
 /** ينطق بسرعة الطالب المختارة */
 export function say(text: string, pace: Pace = 'normal', voice = 0): Promise<SpeakOutcome> {
   const r = store.state.settings.rate;
-  return speak(D(text), { fallback: text.includes('{') ? fillDe(text, defaultProfile) : undefined, rate: pace === 'slow' ? 0.6 : pace === 'fast' ? Math.max(1.15, r + 0.2) : r, voice });
+  return speak(D(text), { fallback: text.includes('{') ? fillDe(text, defaultProfile) : undefined, rate: pace === 'slow' ? 0.6 : pace === 'fast' ? Math.max(1.3, r + 0.35) : r, voice });
 }
 
-export function applyTheme(): void {
+/** الألوان وصوت المعلّم. بتنادى بأول التشغيل ومع كل تغيير أو استعادة. */
+export function applySettings(): void {
+  useVoice(store.state.settings.voice);
   const t = store.state.settings.theme;
   if (t === 'auto') delete document.documentElement.dataset.theme;
   else document.documentElement.dataset.theme = t;

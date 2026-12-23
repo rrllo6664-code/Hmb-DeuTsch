@@ -1,5 +1,5 @@
 import './styles/app.css';
-import { applyTheme, type View } from './app';
+import { applySettings, type View } from './app';
 import { onSilent, stopSpeaking } from './core/speech';
 import { ask, el, toast } from './ui/dom';
 import { icon } from './ui/icons';
@@ -66,7 +66,7 @@ onSilent(() => {
   void ask('ما طلع صوت', 'ما قدرنا نشغّل الصوت. تأكد من الإنترنت، أو شوف الخطوات.', 'فرجيني الحل', 'primary').then((yes) => { if (yes) location.hash = '#audio-help'; });
 });
 
-applyTheme();
+applySettings();
 window.addEventListener('hashchange', route);
 route();
 

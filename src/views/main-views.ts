@@ -1,10 +1,11 @@
-import { A, applyTheme, D, say, store, type View } from '../app';
+import { A, applySettings, D, say, store, type View } from '../app';
 import { stations, stationsOf, wordsOf } from '../content';
 import { placement } from '../content/extras';
 import { scenes } from '../content/scenes';
 import { homeCities, jobs } from '../content/extras';
 import { LEVELS, type Level, type TrainStep } from '../content/types';
-import { canRecognize, allClips, canSpeak, clipError, fetchClips, voiceCount } from '../core/speech';
+import { canRecognize, allClips, canSpeak, clipError, fetchClips, speak, voiceCount } from '../core/speech';
+import { VOICES } from '../content/voices';
 import { DAILY_GOAL, SOLID, type Settings } from '../core/store';
 import { parseTrain, trainText } from '../core/train';
 import { add, ask, btn, de, el, iconBtn, link, reducedMotion, set, toast, type Child } from '../ui/dom';
@@ -74,6 +75,20 @@ export const todayView: View = (host) => {
   return hero.stop;
 };
 
+/* ---------- صوت المعلّم ---------- */
+function voicePicker(): HTMLElement {
+  const st = store.state.settings;
+  return el('div', { class: 'voices', role: 'radiogroup', 'aria-label': 'صوت المعلّم' },
+    VOICES.map((v) => {
+      const input = el('input', { type: 'radio', name: 'voice', id: `voice-${v.id}`, value: v.id, checked: st.voice === v.id, onchange: () => { st.voice = v.id; store.save(); applySettings(); hear(); } });
+      const hear = () => { void speak('Guten Tag, wie geht es Ihnen?', { rate: st.rate, as: v.id }); };
+      return el('div', { class: 'voice' }, input,
+        el('label', { for: `voice-${v.id}` }, de(v.name), el('span', { class: 'sub' }, v.ar)),
+        iconBtn('speaker', `اسمع صوت ${v.name}`, hear));
+    }));
+}
+const VOICE_NOTE = 'الأصوات مولّدة بالكمبيوتر، مش تسجيل ناس حقيقيين. الشخص التاني بالحوار بيكون من الجنس التاني.';
+
 /* ---------- أول زيارة ---------- */
 function welcome(host: HTMLElement): () => void {
   const hero = heroTrain([
@@ -88,7 +103,8 @@ function welcome(host: HTMLElement): () => void {
       hero.node,
       el('p', { class: 'hero-lead' }, 'هون بتبلّش بالحكي من أول دقيقة: مواقف حقيقية من ألمانيا، وجوابك بصوتك. والقاعدة بتجي بعدين بسطر واحد.'),
       el('div', { class: 'row start' }, link('حدّد مستواي بدقيقتين', '#placement', { cls: 'primary big' }), btn('أنا من الصفر', () => choose('A1'), { cls: 'on-dark' })))),
-    el('h2', {}, 'أو اختار مستواك'),
+    el('h2', {}, 'مين بدك يعلّمك؟'), voicePicker(), el('p', { class: 'sub' }, 'فيك تبدّله بأي وقت من «تقدّمي». ', VOICE_NOTE),
+    el('h2', {}, 'اختار مستواك'),
     el('div', { class: 'levels' }, LEVELS.map((l) => el('button', { type: 'button', class: `level ${l}`, onclick: () => choose(l) }, el('span', { class: `badge ${l}` }, l), el('b', {}, LEVEL_NAMES[l][0]), el('span', {}, LEVEL_NAMES[l][1])))),
     el('p', { class: 'sub' }, 'مجاني، بلا حساب، وتقدّمك بيضل على جهازك. وبيساعدك تحكي، بس ما بيغطي منهاج امتحان كامل.'),
   ]);
@@ -183,7 +199,7 @@ export const meView: View = (host) => {
     el('datalist', { id: 'cities' }, homeCities.map((c) => el('option', { value: c[0] }, c[1]))),
     el('div', { class: 'row start' }, el('button', { class: 'btn primary', type: 'submit' }, 'احفظ'), link('شوف جملك', '#about-me', { cls: 'quiet' })));
 
-  const theme = el('select', { id: 's-theme', onchange: () => { st.settings.theme = theme.value as Settings['theme']; store.save(); applyTheme(); } },
+  const theme = el('select', { id: 's-theme', onchange: () => { st.settings.theme = theme.value as Settings['theme']; store.save(); applySettings(); } },
     ([['auto', 'متل الجهاز'], ['light', 'فاتح'], ['dark', 'داكن']] as const).map(([v, t]) => el('option', { value: v, selected: v === st.settings.theme }, t)));
   const rate = el('input', { id: 's-rate', type: 'range', min: 0.6, max: 1.1, step: 0.1, value: st.settings.rate, dir: 'ltr', onchange: () => { st.settings.rate = Number(rate.value); store.save(); void say('Guten Tag, wie geht es Ihnen?'); } });
   const rec = el('input', { id: 's-rec', type: 'checkbox', checked: st.settings.recognize, onchange: () => { st.settings.recognize = rec.checked; store.save(); } });
@@ -194,7 +210,7 @@ export const meView: View = (host) => {
     const text = await f.text();
     file.value = '';
     if (!(await ask('استعادة نسخة', 'تقدّمك الحالي رح يتبدّل بالنسخة اللي اخترتها.', 'بدّله'))) return;
-    try { store.importData(text); applyTheme(); toast('رجع تقدّمك'); window.dispatchEvent(new HashChangeEvent('hashchange')); } catch { toast('هالملف مش نسخة من HM Deutsch'); }
+    try { store.importData(text); applySettings(); toast('رجع تقدّمك'); window.dispatchEvent(new HashChangeEvent('hashchange')); } catch { toast('هالملف مش نسخة من HM Deutsch'); }
   } });
   const exportFile = () => {
     const url = URL.createObjectURL(new Blob([store.exportData()], { type: 'application/json' }));
@@ -222,15 +238,16 @@ export const meView: View = (host) => {
     el('div', { class: 'facts' }, fact(can.length, `موقف بتقدر تحكي فيه من ${stations.length}`), fact(won, 'مشهد ربحته'), fact(missions, 'مهمة عملتها بالحياة'), fact(st.spoken.total, 'مرة حكيت بصوتك'), fact(solid, 'كلمة ثابتة')),
     can.length ? el('section', {}, el('h2', {}, 'هلق بتقدر…'), el('ul', { class: 'can' }, can.map((s) => el('li', {}, icon('check'), el('a', { href: `#station-${s.id}` }, s.can.replace(/^بتقدر /, '')))))) : null,
     el('h2', {}, 'خلّي الجمل عنك'), el('p', { class: 'sub' }, 'منستخدمها بالجمل بس، وبتضل على جهازك.'), form,
+    el('h2', {}, 'صوت المعلّم'), voicePicker(), el('p', { class: 'sub' }, VOICE_NOTE),
     el('h2', {}, 'الإعدادات'),
     el('div', { class: 'form' }, field('الألوان', 's-theme', theme), field('سرعة الصوت', 's-rate', rate),
       canRecognize ? el('div', { class: 'field wide check' }, rec, el('label', { for: 's-rec' }, el('b', {}, 'فحص كلامي تلقائيًا'), el('span', { class: 'sub' }, 'المتصفح ممكن يبعت صوتك لسيرفرات الشركة اللي عملته (متل Google أو Apple) ليحوّله لنص. بلاه، تسجيلك بيضل على جهازك وإنت بتقيّم حالك.'))) : null),
     !canSpeak ? el('p', { class: 'warn' }, 'هالمتصفح ما بيدعم النطق. جرّب Chrome أو Safari أو Edge.') : null,
-    'serviceWorker' in navigator ? el('p', { class: 'sub' }, 'الأصوات بتنزل لحالها وإنت عم تتعلم. إذا بدك كلها بلا إنترنت، نزّلها مرة وحدة (حوالي 24 ميغا).') : null,
+    'serviceWorker' in navigator ? el('p', { class: 'sub' }, 'الأصوات بتنزل لحالها وإنت عم تتعلم. إذا بدك كل أصوات المعلّم اللي اخترته بلا إنترنت، نزّلها مرة وحدة (حوالي 24 ميغا).') : null,
     el('div', { class: 'row start' }, 'serviceWorker' in navigator ? btn('نزّل كل الأصوات', download) : null, link('ما عم تسمع صوت؟', '#audio-help', { cls: 'quiet', icon: 'speaker' }), link('عن التطبيق', '#about', { cls: 'quiet' })),
     el('h2', {}, 'نسخة احتياطية'), el('p', { class: 'sub' }, 'تقدّمك على هالجهاز بس. صدّر نسخة إذا بدك تنقله أو تحميه.'),
     el('div', { class: 'row start' }, btn('صدّر ملف', exportFile), btn('انسخها كنص', () => { navigator.clipboard.writeText(store.exportData()).then(() => toast('انتسخت. الصقها بمكان آمن.'), () => toast('المتصفح ما سمح بالنسخ')); }), btn('استعد نسخة', () => file.click()), file,
-      btn('امسح كلشي', async () => { if (await ask('مسح كل التقدّم', 'ما في رجعة. صدّر نسخة قبل إذا مش متأكد.', 'امسح')) { store.reset(); applyTheme(); location.hash = '#today'; } }, { cls: 'danger quiet' })),
+      btn('امسح كلشي', async () => { if (await ask('مسح كل التقدّم', 'ما في رجعة. صدّر نسخة قبل إذا مش متأكد.', 'امسح')) { store.reset(); applySettings(); location.hash = '#today'; } }, { cls: 'danger quiet' })),
   ] as Child);
   return () => { here = false; };
 };
@@ -266,6 +283,7 @@ export const aboutAppView: View = (host) => {
     el('section', { class: 'panel' }, el('span', { class: 'sub' }, 'المطوّر'), el('h2', {}, 'حسام الصباغ'), el('p', { lang: 'en', dir: 'ltr', class: 'latin' }, 'Hussam Alsabbagh')),
     el('h2', {}, 'ليش هالتطبيق؟'),
     el('p', {}, 'كتير منا تعلّم القواعد، ولما حدا حكى معه بالألماني سكت. هون بتحكي أول بمواقف حقيقية، والقاعدة بتجي بعدين بسطر واحد.'),
+    el('p', {}, 'الأصوات مولّدة بالذكاء الاصطناعي (Supertonic 3)، مش تسجيل ناس حقيقيين. إذا سمعت لفظ غريب، اعتمد على مدرّسك.'),
     el('p', {}, 'التطبيق مجاني وبلا حساب، وتقدّمك بيضل على جهازك.'),
     el('div', { class: 'row start' }, link('الخصوصية و Impressum', 'privacy.html', { cls: 'quiet' }))]);
 };

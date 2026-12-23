@@ -262,10 +262,10 @@ audio { width: 100%; height: 44px; }
 .paper p + p, .paper h3 + p { margin-top: 10px; }
 .points { padding-inline-start: 22px; }
 
-textarea, input:not([type='checkbox'], [type='range']), select { width: 100%; min-height: 48px; padding: 10px 14px; border: 2px solid var(--line); border-radius: 8px; background: var(--bg); color: var(--ink); font: 400 1rem/1.6 var(--sans); }
+textarea, input:not([type='checkbox'], [type='radio'], [type='range']), select { width: 100%; min-height: 48px; padding: 10px 14px; border: 2px solid var(--line); border-radius: 8px; background: var(--bg); color: var(--ink); font: 400 1rem/1.6 var(--sans); }
 textarea:focus, input:focus, select:focus { border-color: var(--ink); outline: none; }
 textarea[lang='de'], input[lang='de'] { font: 500 1.12rem/1.6 var(--german); }
-input[type='checkbox'] { width: 24px; height: 24px; flex: none; accent-color: var(--a1); }
+input[type='checkbox'], input[type='radio'] { width: 24px; height: 24px; flex: none; accent-color: var(--a1); }
 input[type='range'] { width: 100%; min-height: 44px; accent-color: var(--a1); }
 ::placeholder { color: var(--soft); opacity: .85; }
 
@@ -288,6 +288,13 @@ blockquote { padding: 6px 18px; border-inline-start: 5px solid var(--yellow); fo
 .key { font-size: 1.08rem; } .key .de { padding: 2px 10px; border-radius: 5px; background: var(--yellow); color: var(--night); font-weight: 700; display: inline-block; }
 .pips { display: flex; gap: 6px; } .pips i { flex: 1; height: 8px; border-radius: 4px; background: var(--line); } .pips .on { background: var(--good); }
 .won-title { font-size: clamp(2rem, 8vw, 2.8rem) !important; }
+
+/* صوت المعلّم */
+.voices { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 0 28px; }
+.voice { display: flex; align-items: center; gap: 14px; border-bottom: 1px solid var(--line); }
+.voice label { flex: 1; display: flex; flex-direction: column; padding: 11px 0; cursor: pointer; }
+.voice .de { font-size: 1.2rem; font-weight: 700; direction: ltr; text-align: right; }
+.voice .sub { line-height: 1.5; }
 
 /* العدّة */
 .tools { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 0 28px; }

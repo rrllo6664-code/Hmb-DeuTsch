@@ -1,3 +1,4 @@
+import { isVoice, type VoiceId } from '../content/voices';
 import type { ErrorTag, Level, StuckReason } from '../content/types';
 import { LEVELS } from '../content/types';
 import { defaultProfile, type Profile } from './text';
@@ -16,7 +17,7 @@ export const NEW_PER_DAY = 8;
 export interface Card { level: number; due: string }
 export interface ErrorEntry { tag: ErrorTag; wrong: string; right: string; date: string }
 export interface SceneMemo { reason: StuckReason; note: string; won: string }
-export interface Settings { theme: 'auto' | 'light' | 'dark'; rate: number; recognize: boolean }
+export interface Settings { theme: 'auto' | 'light' | 'dark'; rate: number; recognize: boolean; voice: VoiceId }
 
 export interface State {
   version: number;
@@ -49,7 +50,7 @@ export const freshState = (): State => ({
   version: VERSION, srs: {}, stations: {}, scenes: {}, missions: {}, errors: [], fixed: {}, best: {},
   spoken: { date: '', count: 0, total: 0 }, fresh: { date: '', count: 0 }, streak: { count: 0, last: '' },
   level: 'A1', placed: false, profile: { ...defaultProfile }, profileSet: false,
-  settings: { theme: 'auto', rate: 0.9, recognize: false },
+  settings: { theme: 'auto', rate: 0.9, recognize: false, voice: 'anna' },
 });
 
 type Obj = Record<string, unknown>;
@@ -101,7 +102,7 @@ export function sanitize(raw: unknown): State {
   const s = obj(raw.settings);
   f.settings = {
     theme: s.theme === 'light' || s.theme === 'dark' ? s.theme : 'auto',
-    rate: Math.max(0.6, Math.min(1.1, num(s.rate, 0.9))), recognize: s.recognize === true,
+    rate: Math.max(0.6, Math.min(1.1, num(s.rate, 0.9))), recognize: s.recognize === true, voice: isVoice(s.voice) ? s.voice : 'anna',
   };
   return f;
 }

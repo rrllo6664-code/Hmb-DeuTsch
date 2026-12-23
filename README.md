@@ -46,17 +46,17 @@ npm run dev
 
 ## الصوت
 
-كل جملة إلها مقطع بـ `public/audio`، واسمه بصمة محسوبة من نص الجملة. إذا غيّرت جملة أو زدت وحدة، ولّد الناقص:
+الطالب بيختار صوت المعلّم من الإعدادات: Anna أو Lena أو Marie أو Paul (`src/content/voices.ts`). كل جملة إلها مقطع بـ `public/audio/<الصوت>`، واسمه بصمة محسوبة من نصها. إذا غيّرت جملة أو زدت وحدة، ولّد الناقص:
 
 ```bash
-pip install piper-tts numpy
+pip install sherpa-onnx numpy
 node scripts/list-audio.mjs list.json
-python scripts/make-audio.py list.json <مجلد الصوت> public/audio
+python scripts/make-audio.py list.json <مجلد النموذج> public/audio
 ```
 
-الصوت: `de_DE-thorsten-high` من [Thorsten-Voice](https://github.com/thorstenMueller/Thorsten-Voice)، رخصة CC0، بمحرّك Piper. وبدّك `ffmpeg`. الجملة اللي ما إلها مقطع بينطقها الجهاز، والاختبارات بتفشل إذا في مقطع ناقص.
+النموذج `sherpa-onnx-supertonic-3-tts-int8` من [إصدارات sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx/releases/tag/tts-models)، وبدّك `ffmpeg`. رخصته [OpenRAIL-M](https://huggingface.co/Supertone/supertonic-3/blob/main/LICENSE)، وبتشترط نوضّح إن الصوت مولّد آليًا، فلا تشيل هالتوضيح من التطبيق.
 
-لتبدّل مقطع بتسجيل حقيقي، حط ملف mp3 بنفس الاسم.
+الجملة اللي ما إلها مقطع بينطقها الجهاز، والاختبارات بتفشل إذا في مقطع ناقص. لتبدّل مقطع بتسجيل حقيقي، حط ملف mp3 بنفس الاسم.
 
 ## النشر
 
