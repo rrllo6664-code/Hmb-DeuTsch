@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import ids from '../src/content/audio-ids.json';
 import { stations } from '../src/content';
 import { findName, nameKey, names } from '../src/content/names';
-import { piecesOf } from '../src/content/pieces';
+import { numberDe, piecesOf } from '../src/content/pieces';
 import { allSpoken, spokenPieces } from '../src/content/spoken';
 import { lessonOf } from '../src/content/teach';
 import { clipName } from '../src/core/clips';
@@ -35,8 +35,12 @@ describe('اسم الطالب بصوت المعلّم', () => {
     for (const n of names) expect(findName(n.latin)).toEqual([nameKey(n.latin)]);
   });
   it('كل جملة فيها اسم معروف ومدينة معروفة بتنقال كلها بصوت المعلّم', () => {
-    const p = { ...defaultProfile, name: 'Hussam', city: 'Aleppo', town: 'Köln', months: 9 };
+    const p = { ...defaultProfile, name: 'Hussam', city: 'Aleppo', town: 'Köln', months: 40 };
     for (const { text } of allSpoken().filter((x) => x.text.includes('{'))) for (const x of piecesOf(text, p)) expect(have.has(clipName(x.key)), `${text} ← ${x.say}`).toBe(true);
+  });
+  it('أكتر من 36 شهر: الرقم إله مقطع، ومكتوب بالكلمات للنطق', () => {
+    expect([37, 60, 101, 120].map(numberDe)).toEqual(['siebenunddreißig', 'sechzig', 'hunderteins', 'hundertzwanzig']);
+    for (const x of piecesOf('Seit {months} Monaten.', { ...defaultProfile, months: 60 })) expect(have.has(clipName(x.key)), x.say).toBe(true);
   });
   it('الاسم النادر: بس الاسم بلا مقطع', () => {
     expect(piecesOf('Ich heiße {name}.', { ...defaultProfile, name: 'Xqz' }).map((x) => x.key)).toEqual(['part:Ich heiße', '']);

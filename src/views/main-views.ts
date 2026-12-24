@@ -243,7 +243,7 @@ export const meView: View = (host) => {
     el('div', { class: 'form' }, field('الألوان', 's-theme', theme), field('سرعة الصوت', 's-rate', rate),
       canRecognize ? el('div', { class: 'field wide check' }, rec, el('label', { for: 's-rec' }, el('b', {}, 'فحص كلامي تلقائيًا'), el('span', { class: 'sub' }, 'المتصفح ممكن يبعت صوتك لسيرفرات الشركة اللي عملته (متل Google أو Apple) ليحوّله لنص. بلاه، تسجيلك بيضل على جهازك وإنت بتقيّم حالك.'))) : null),
     !canSpeak ? el('p', { class: 'warn' }, 'هالمتصفح ما بيدعم النطق. جرّب Chrome أو Safari أو Edge.') : null,
-    'serviceWorker' in navigator ? el('p', { class: 'sub' }, 'الأصوات بتنزل لحالها وإنت عم تتعلم. إذا بدك كل أصوات المعلّم اللي اخترته بلا إنترنت، نزّلها مرة وحدة (بين 20 و24 ميغا).') : null,
+    'serviceWorker' in navigator ? el('p', { class: 'sub' }, 'الأصوات بتنزل لحالها وإنت عم تتعلم. إذا بدك كل أصوات المعلّم اللي اخترته بلا إنترنت، نزّلها مرة وحدة (بين 23 و27 ميغا).') : null,
     el('div', { class: 'row start' }, 'serviceWorker' in navigator ? btn('نزّل كل الأصوات', download) : null, link('ما عم تسمع صوت؟', '#audio-help', { cls: 'quiet', icon: 'speaker' }), link('عن التطبيق', '#about', { cls: 'quiet' })),
     el('h2', {}, 'نسخة احتياطية'), el('p', { class: 'sub' }, 'تقدّمك على هالجهاز بس. صدّر نسخة إذا بدك تنقله أو تحميه.'),
     el('div', { class: 'row start' }, btn('صدّر ملف', exportFile), btn('انسخها كنص', () => { navigator.clipboard.writeText(store.exportData()).then(() => toast('انتسخت. الصقها بمكان آمن.'), () => toast('المتصفح ما سمح بالنسخ')); }), btn('استعد نسخة', () => file.click()), file,
