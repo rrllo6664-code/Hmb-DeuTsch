@@ -9,6 +9,7 @@ import { clipName } from './clips';
 const canPlay = typeof window !== 'undefined' && typeof Audio !== 'undefined';
 const mainClips = new Set<string>(clipIds.main);
 const otherClips = new Set<string>(clipIds.other);
+const pieceIds = new Set<string>(clipIds.pieces);
 let teacher: VoiceId = 'anna';
 export const useVoice = (v: VoiceId): void => { teacher = v; };
 /** المقطع بصوت المعلّم المختار، وكلام الشخص التاني بالصوت التاني */
@@ -16,6 +17,16 @@ export function clipUrl(text: string, as: VoiceId = teacher): string | null {
   const id = clipName(text);
   const who = otherClips.has(id) ? otherVoice(as) : mainClips.has(id) ? as : null;
   return who && `audio/${who}/${id}.mp3`;
+}
+/** جملة مقطّعة: كل قطعة إلها مقطع، أو null إذا لازم يقولها صوت الجهاز */
+export interface PiecePlan { url: string | null; say: string }
+/** sample: نفس الجملة بالمثال الافتراضي، منعرف منها مين اللي عم يحكي */
+export function planPieces(pieces: { key: string; say: string }[], sample: string): PiecePlan[] {
+  const who = otherClips.has(clipName(sample)) ? otherVoice(teacher) : teacher;
+  return pieces.map(({ key, say }) => {
+    const id = key && clipName(key);
+    return { say, url: id && pieceIds.has(id) ? `audio/${who}/${id}.mp3` : null };
+  });
 }
 /** سبب آخر فشل للمقطع، للدعم */
 export const clipError = (): string => (player?.error ? `${player.error.code}` : '');
@@ -32,7 +43,7 @@ export async function fetchClips(urls: string[], progress: (done: number) => voi
   }));
   return ok;
 }
-export const allClips = (): string[] => [...clipIds.main.map((id) => `audio/${teacher}/${id}.mp3`), ...clipIds.other.map((id) => `audio/${otherVoice(teacher)}/${id}.mp3`)];
+export const allClips = (): string[] => [...[...clipIds.main, ...clipIds.pieces].map((id) => `audio/${teacher}/${id}.mp3`), ...clipIds.other.map((id) => `audio/${otherVoice(teacher)}/${id}.mp3`)];
 
 const canTts = typeof window !== 'undefined' && 'speechSynthesis' in window && 'SpeechSynthesisUtterance' in window;
 export const canSpeak = canPlay || canTts;
@@ -118,7 +129,7 @@ function playClip(url: string, rate: number): Promise<SpeakOutcome> {
   });
 }
 
-interface SpeakOptions { rate?: number; voice?: number; /** نص بديل إله مقطع جاهز، إذا الجهاز ما قدر ينطق النص الأصلي */ fallback?: string; /** صوت محدد، لتجربته قبل اختياره */ as?: VoiceId }
+interface SpeakOptions { rate?: number; voice?: number; /** نص بديل إله مقطع جاهز، إذا الجهاز ما قدر ينطق النص الأصلي */ fallback?: string; /** صوت محدد، لتجربته قبل اختياره */ as?: VoiceId; /** قطع الجملة إذا ما إلها مقطع كامل */ pieces?: PiecePlan[] }
 /** الوعد بينتهي لما يخلص الصوت أو ينقطع. لازم play() تنادى بنفس الكبسة، فما في await قبلها. */
 export async function speak(text: string, opts: SpeakOptions = {}): Promise<SpeakOutcome> {
   stopSpeaking();
@@ -129,12 +140,28 @@ export async function speak(text: string, opts: SpeakOptions = {}): Promise<Spea
     const r = await playClip(url, rate);
     if (r !== 'silent' || run !== current) return run === current ? r : 'stopped';
   }
+  if (canPlay && opts.pieces?.some((x) => x.url)) {
+    const r = await playPieces(opts.pieces, opts, run);
+    if (r !== 'silent' || run !== current) return run === current ? r : 'stopped';
+  }
   const spare = canPlay && opts.fallback ? clipUrl(opts.fallback) : null;
   let r: SpeakOutcome = 'silent';
   if (canTts && !(spare && wasSilent)) r = await deviceSpeak(text, opts);
   if (r === 'silent' && spare && run === current) r = await playClip(spare, rate);
   if (r === 'silent' && run === current) silent();
   return r;
+}
+
+/** قطعة ورا قطعة بصوت المعلّم. إذا في قطعة ما إلها مقطع (اسم نادر)، الجهاز بيقولها هي بس. */
+async function playPieces(pieces: PiecePlan[], opts: SpeakOptions, run: number): Promise<SpeakOutcome> {
+  let heard = false;
+  for (const x of pieces) {
+    const r = x.url ? await playClip(x.url, opts.rate ?? 0.9) : canTts ? await deviceSpeak(x.say, opts) : 'silent';
+    if (run !== current || r === 'stopped') return 'stopped';
+    if (x.url && r === 'silent') return 'silent';
+    heard ||= r === 'played';
+  }
+  return heard ? 'played' : 'silent';
 }
 
 /** صوت الجهاز. voice: 0 للشخص التاني بالحوار، 1 لجواب الطالب. */

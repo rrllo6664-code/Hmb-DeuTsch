@@ -23,13 +23,13 @@ tts = so.OfflineTts(so.OfflineTtsConfig(model=so.OfflineTtsModelConfig(num_threa
     vector_estimator=d + 'vector_estimator.int8.onnx', vocoder=d + 'vocoder.int8.onnx',
     tts_json=d + 'tts.json', unicode_indexer=d + 'unicode_indexer.bin', voice_style=d + 'voice.bin'))))
 
-def speak(text, sid):
+def speak(text, sid, lang='de', open_end=False):
     text = text.replace(' (m/w/d)', '').replace(' / ', ', ')
     if text[-1] not in '.!?':
-        text += '.'
+        text += ',' if open_end else '.'
     g = so.GenerationConfig()
     g.sid, g.num_steps, g.speed = sid, 12, 1.0
-    g.extra['lang'] = 'de'
+    g.extra['lang'] = lang
     r = tts.generate(text, g)
     a, rate = np.array(r.samples, np.float32), r.sample_rate
     loud = np.flatnonzero(np.abs(a) > .012 * max(1e-6, float(np.abs(a).max())) * 2)
@@ -44,6 +44,6 @@ for i, (v, it) in enumerate(todo):
     if i % of != part or os.path.exists(path):
         continue
     os.makedirs(os.path.dirname(path), exist_ok=True)
-    a, rate = speak(it['text'], VOICES[v])
+    a, rate = speak(it['text'], VOICES[v], it.get('lang', 'de'), it.get('open', False))
     subprocess.run(['ffmpeg', '-v', 'error', '-y', '-f', 'f32le', '-ar', str(rate), '-ac', '1', '-i', '-', '-ar', '24000', '-b:a', '32k', '-f', 'mp3', path + '.tmp'], input=a.tobytes(), check=True)
     os.rename(path + '.tmp', path)

@@ -1,0 +1,36 @@
+/**
+ * كلمات صغيرة بيحتاجها الطالب ليجاوب بالمحطة، وما كانت بقائمة كلماتها.
+ * نفس صيغة كلمات المحطات: 'ألماني|عربي|جمع أو صيغة er'. الاختبار بيتأكد إنه ما في جواب فيه كلمة ما انشرحت.
+ */
+export const extraWords: Record<string, string[]> = {
+  hallo: ['seit zwei Monaten|من شهرين (ولسا)', 'auch|كمان'],
+  baeckerei: ['ich nehme|باخد', 'ich möchte|بدي (بأدب)', 'heute|اليوم', 'ohne|بلا'],
+  restaurant: ['kein Fleisch|بلا لحم، ما في لحم', 'dann|بعدين، لكن', 'jetzt|هلق', 'stilles Wasser|مي بلا غاز', 'sehr|كتير'],
+  supermarkt: ['noch|كمان، لسا', 'morgen|بكرا', 'im zweiten Gang|بالممر التاني', 'vielen Dank|شكرًا كتير', 'nicht|مش، ما'],
+  bahnhof: ['um acht Uhr|الساعة تمانة', 'ich muss|لازم', 'Hannover|هانوفر (مدينة)', 'kein Problem|ما في مشكلة'],
+  termin: ['das erste Mal|أول مرة', 'mein Name ist|اسمي', 'mache ich|بعملها، تكرم', 'auf Wiederhören|مع السلامة (بالتلفون)'],
+  arzt: ['zu Hause|بالبيت', 'das Medikament|الدوا|die Medikamente', 'die Arbeit|الشغل|die Arbeiten', 'auf Wiedersehen|مع السلامة'],
+  apotheke: ['dreimal am Tag|تلات مرات باليوم', 'trocken|ناشف', 'richtig|صح'],
+  buergeramt: ['in der Schillerstraße|بشارع شيلر', 'die Wohnung|البيت، الشقة|die Wohnungen', 'welches|أي واحد', 'das Dokument|الورقة الرسمية|die Dokumente', 'es fehlt|ناقص', 'ich buchstabiere|بهجّي الاسم حرف حرف', 'unten|تحت'],
+  familie: ['ich rufe an|بتصل بالتلفون', 'jeden Tag|كل يوم', 'aber|بس', 'schön|حلو', 'ich bin satt|شبعت'],
+  kleidung: ['die schwarze Jacke|الجاكيت الأسود', 'gefällt mir|بيعجبني', 'in Größe S|بمقاس S (صغير)'],
+  freunde: ['ich will|بدي', 'mit Freunden|مع رفقاتي', 'lieber|بفضّل', 'die Komödie|فيلم كوميدي|die Komödien', 'bis dann|منشوف بعض', 'ich freue mich|مبسوط، متحمّس'],
+  wochenende: ['ich bin gegangen|رحت', 'etwas Syrisches|شي سوري'],
+  wohnung: ['weil|لأن', 'bekommen|ياخد، يجيه|bekommt', 'im Mai|بشهر أيار', 'die Einladung|العزيمة|die Einladungen', 'wir sind zu viert|نحنا أربعة', 'ich arbeite als|بشتغل', 'rauchen|يدخّن|raucht', 'sich bewerben|يقدّم طلب|bewirbt sich'],
+  telefon: ['also|يعني، لكن', 'dreißig|تلاتين'],
+  post: ['ich glaube, dass|بظن إنو', 'weg|راح، ضاع', 'ich habe gefragt|سألت', 'auf meinem Handy|عالموبايل', 'er ist gekommen|إجا', 'was bedeutet das?|شو معناها؟', 'genau|بالضبط'],
+  kita: ['wenn|إذا، لما', 'natürlich|طبعًا', 'die Wechselkleidung|تياب احتياط|die Wechselkleidung', 'ach so!|آه، هيك لكن!', 'ich bringe mit|بجيب معي'],
+  handyvertrag: ['höher als|أعلى من', 'normal|عادي', 'warum?|ليش؟', 'zum Monatsende|لآخر الشهر', 'super|ممتاز'],
+  jobcenter: ['üben|يتدرّب|übt', 'der Fehler|الغلط|die Fehler', 'die Antwort|الجواب|die Antworten', 'der B2-Kurs|دورة B2|die B2-Kurse', 'mehr|أكتر', 'erzählen|يحكي، يخبّر|erzählt', 'anfangen|يبدأ|fängt an', 'die früher anfängt|يلي بتبدأ أبكر', 'in Ruhe|عرواق', 'könnte ich …?|ممكن (بأدب)؟'],
+  vorstellung: ['der Mensch|الإنسان|die Menschen', 'bei Ihnen|عندكم', 'gerade|هلق، حاليًا', 'ich werde besser|عم أتحسّن', 'einen guten Ruf haben|سمعته منيحة', 'ich möchte mich weiterentwickeln|بدي طوّر حالي'],
+  reklamation: ['reparieren lassen|يخلّي حدا يصلّحه', 'ganz normal|بشكل عادي', 'ich habe sie benutzt|استعملتها'],
+  nachbarn: ['oh|أوه', 'ich spreche mit ihnen|بحكي معهن', 'der Hinweis|التنبيه|die Hinweise', 'beim nächsten Mal|المرة الجاية', 'das Verständnis|التفهّم'],
+  meinung: ['ich habe gewohnt|كنت ساكن', 'in einer großen Stadt|بمدينة كبيرة', 'jeder|كل واحد', 'verschieden|مختلف', 'wer hat recht?|مين معه حق؟'],
+  arbeit: ['ich melde mich|برجع بحكي معك', 'der Arzttermin|موعد الدكتور|die Arzttermine'],
+  gehalt: ['das Projekt|المشروع|die Projekte', 'wurde abgeschlossen|انتهى، خلص', 'im März|بشهر آذار', 'in den letzten zwei Jahren|بآخر سنتين', 'neue Kollegen einarbeiten|يدرّب زملاء جداد', 'eingearbeitet|درّب (زميل جديد)'],
+  praesentation: ['die Daten|البيانات', 'werden erfasst|بتتسجّل', 'digital|رقمي، عالكمبيوتر', 'je … desto|كل ما … كل ما', 'die Software|البرنامج|die Softwares', 'die Bestellung|الطلبية|die Bestellungen', 'die genauen Zahlen|الأرقام الدقيقة', 'ich reiche … nach|ببعتلك … بعدين', 'im Unterschied zu|بعكس', 'damals|وقتها', 'ich schlage vor|بقترح', 'der Test|التجربة|die Tests', 'beginnen|يبدأ|beginnt'],
+  diskussion: ['statt|بدل ما', 'verbieten|يمنع|verbietet', 'wir sollten|الأحسن لو نحنا', 'klare Regeln|قواعد واضحة', 'viele|كتار', 'sich konzentrieren|يركّز|konzentriert sich', 'der Arbeitsweg|طريق الشغل|die Arbeitswege', 'das wäre / wären|بيكون، ممكن يكونوا', 'feste Bürotage|أيام ثابتة بالمكتب', 'den Gedanken zu Ende führen|يكمّل فكرته', 'sollen wir …?|شو رأيك نحنا …؟', 'lang|لمدة', 'testen|يجرّب|testet'],
+  widerspruch: ['wurde abgelehnt|انرفض', 'müssen|لازم|muss', 'eines Monats|شهر واحد (بعد innerhalb)', 'dabei|بهالموضوع، معها'],
+  kritik: ['du hättest gefragt|لو كنت سألت', 'ich hätte dir geholfen|كنت ساعدتك', 'im Meeting|بالاجتماع', 'lass uns|خلينا', 'präsentieren|يقدّم، يعرض|präsentiert'],
+  smalltalk: ['gewesen|كان (بصيغة الماضي)', 'nichts|ولا شي', 'er wüsste|لو كان بيعرف', 'traumhaft|متل الحلم', 'extra|مخصوص', 'keinen Schirm|بلا شمسية', 'mitgebracht|جاب معه', 'vor allem|خصوصًا', 'die Kaffeeküche|مطبخ القهوة بالشغل|die Kaffeeküchen'],
+};

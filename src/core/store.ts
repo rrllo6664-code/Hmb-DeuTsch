@@ -5,7 +5,8 @@ import { defaultProfile, type Profile } from './text';
 
 export const KEY = 'hm-deutsch-v4';
 const LEGACY_KEYS = ['hm-deutsch-v2', 'hm-deutsch-v1'];
-const VERSION = 4;
+/** 5: ترتيب خطوات المحطة تغيّر (الكلمات أول)، فالمحطة النص مخلّصة بترجع لأولها */
+const VERSION = 5;
 
 /** الفاصل بالأيام لكل مستوى */
 export const INTERVALS = [0, 1, 3, 7, 14, 30, 60];
@@ -72,7 +73,7 @@ export function sanitize(raw: unknown): State {
     const due = day(obj(e).due);
     if (due) f.srs[id] = { level: Math.max(0, Math.min(MAX_LEVEL, Math.round(num(obj(e).level)))), due };
   }
-  for (const [id, v] of entries(raw.stations)) f.stations[id] = { step: Math.max(0, num(obj(v).step)), done: day(obj(v).done) };
+  for (const [id, v] of entries(raw.stations)) f.stations[id] = { step: num(raw.version) < VERSION ? 0 : Math.max(0, num(obj(v).step)), done: day(obj(v).done) };
   for (const [id, v] of entries(raw.scenes)) {
     const reason = REASON_KEYS.find((r) => r === obj(v).reason) ?? 'understand';
     f.scenes[id] = { reason, note: str(obj(v).note, 600), won: day(obj(v).won) };

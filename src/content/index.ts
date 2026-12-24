@@ -3,6 +3,7 @@ import { a2 } from './a2';
 import { b1 } from './b1';
 import { b2 } from './b2';
 import { baseWords } from './base-words';
+import { extraWords } from './extra-words';
 import type { ErrorTag, Level, Phrase, Station, Word } from './types';
 
 export const stations: Station[] = [...a1, ...a2, ...b1, ...b2];
@@ -34,7 +35,10 @@ function parseWord(entry: string): Word {
   return { id: slug(de), de, ar, ...(extra ? { extra } : {}) };
 }
 
-const wordsByStation = new Map(stations.map((s) => [s.id, s.words.map(parseWord)]));
+const extra = new Map(stations.map((s) => [s.id, (extraWords[s.id] ?? []).map(parseWord)]));
+const extraIds = new Set([...extra.values()].flat().map((w) => w.id));
+/* كلمة لزمت قبل محطتها بتنتقل للمحطة الأبكر، وما بتتكرر */
+const wordsByStation = new Map(stations.map((s) => [s.id, [...extra.get(s.id)!, ...s.words.map(parseWord).filter((w) => !extraIds.has(w.id))]]));
 export const wordsOf = (stationId: string): Word[] => wordsByStation.get(stationId) ?? [];
 export const allWords: Word[] = [...wordsByStation.values()].flat();
 export const wordById = new Map(allWords.map((w) => [w.id, w]));

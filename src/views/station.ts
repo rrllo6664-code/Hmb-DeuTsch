@@ -1,14 +1,129 @@
-import { A, D, P, say, store, type View } from '../app';
+import { A, clipsOf, D, P, say, store, type View } from '../app';
 import { phrasesOf, station, stationsOf, wordsOf } from '../content';
 import { stationSpoken } from '../content/spoken';
-import type { NpcTurn, Phrase, Rule, Station, Turn, YouTurn } from '../content/types';
-import { canSpeak, clipUrl, fetchClips, stopSpeaking } from '../core/speech';
+import { lessonOf } from '../content/teach';
+import type { NpcTurn, Phrase, Rule, Station, Turn, Word, YouTurn } from '../content/types';
+import { canSpeak, fetchClips, stopSpeaking } from '../core/speech';
 import { pick, shuffle } from '../core/text';
+import { tokens } from '../core/vocab';
 import { add, btn, de, el, iconBtn, link, set, type Child } from '../ui/dom';
 import { icon } from '../ui/icons';
 import { audio, choiceTask, phraseRow, runner, speakTask, trainTask, trainView, type Step } from '../ui/parts';
 
-/* ---------- 1) اسمع الموقف بلا شرح ---------- */
+/* ---------- 1) الكلمات: خمسة خمسة، اسمع وعيد وبعدها اختار المعنى ---------- */
+const BATCH = 5;
+const genderOf = (w: Word) => /^(der|die|das) /.exec(w.de)?.[1];
+const wordDe = (w: Word, cls: string): Child => {
+  const g = genderOf(w);
+  return el('span', { class: `word ${cls}`, lang: 'de', dir: 'ltr' }, g ? [de(g, 'art ' + g), ' '] : null, de(g ? w.de.slice(4) : w.de));
+};
+const wordsStep = (s: Station): Step => (host, next) => {
+  const words = lessonOf(s.id).words;
+  const batches = Array.from({ length: Math.ceil(words.length / BATCH) }, (_, i) => words.slice(i * BATCH, (i + 1) * BATCH));
+  /* آخر دفعة من كلمة أو كلمتين بتنضم للي قبلها */
+  if (batches.length > 1 && batches.at(-1)!.length < 3) batches.at(-2)!.push(...batches.pop()!);
+  const box = el('div', {});
+  function teach(b: number, i: number): void {
+    const batch = batches[b];
+    if (!batch) { next(); return; }
+    const w = batch[i];
+    if (!w) { quiz(b, shuffle(batch).map((x) => ({ w: x, again: false }))); return; }
+    const go = btn('عدتها، اللي بعدها', () => { store.spoke(); teach(b, i + 1); }, { cls: 'primary', icon: 'next' });
+    set(box, el('div', { class: 'task shadow' },
+      el('span', { class: 'count' }, `كلمة ${b * BATCH + i + 1} من ${words.length}`),
+      wordDe(w, 'big'), el('p', { class: 'ar' }, w.ar),
+      w.extra ? el('p', { class: 'fast' }, genderOf(w) ? 'الجمع: ' : 'مع er / sie: ', de(w.extra)) : null, audio([w.de, w.ar]),
+      el('div', { class: 'row' }, go, btn('بعرف هالدفعة، اختبرني', () => teach(b, batch.length), { cls: 'quiet' }))));
+    void say(w.de);
+    go.focus({ preventScroll: true });
+  }
+  function quiz(b: number, left: { w: Word; again: boolean }[]): void {
+    const q = left.shift();
+    if (!q) { teach(b + 1, 0); return; }
+    const others = shuffle(words.filter((x) => x.ar !== q.w.ar)).slice(0, 3).map((x) => x.ar);
+    set(box, el('span', { class: 'count' }, q.again ? 'مرة تانية لتثبت' : 'شو معناها؟'), audio([q.w.de, q.w.ar]),
+      choiceTask(q.w.de, [q.w.ar, ...others], 0, (ok) => {
+        /* الغلط بيرجع مرة وحدة بآخر الدفعة */
+        if (!ok && !q.again) left.push({ w: q.w, again: true });
+        quiz(b, left);
+      }));
+    void say(q.w.de);
+  }
+  host.append(el('h2', {}, 'الكلمات أول'), el('p', { class: 'sub' }, 'هدول الكلمات اللي رح تحكي فيهن بهالمحطة. اسمع كل وحدة وعيدها بصوت عالي.'), box);
+  teach(0, 0);
+};
+
+/* ---------- 2) الجمل: اسمع وعيد، وبعدها كمّل الكلمة الناقصة ---------- */
+const phrasesStep = (s: Station): Step => (host, next) => {
+  const GROUP = 3;
+  const box = el('div', {});
+  const taught = new Set(lessonOf(s.id).words.flatMap((w) => tokens(w.de)));
+  /** الكلمة اللي منشيلها: من كلمات الدرس إذا في، وإلا أطول كلمة. ولا مرة اسم الطالب أو مدينته. */
+  const blankOf = (raw: string): string => {
+    const list = raw.replace(/\{\w+\}/g, ' ').split(/[\s.,!?…–]+/).filter((x) => x.length > 1);
+    const known = list.slice(1).filter((x) => taught.has(x.toLowerCase()));
+    return [...(known.length ? known : list)].sort((x, y) => y.length - x.length)[0]!;
+  };
+  function repeat(i: number): void {
+    const raw = s.phrases[i];
+    if (!raw || (i > 0 && i % GROUP === 0)) { complete(i - ((i - 1) % GROUP) - 1, i); return; }
+    card(i);
+  }
+  function card(i: number): void {
+    const raw = s.phrases[i]!;
+    const p = P(raw);
+    const go = btn('عدتها، اللي بعدها', () => { store.spoke(); repeat(i + 1); }, { cls: 'primary', icon: 'next' });
+    set(box, el('div', { class: 'task shadow' },
+      el('span', { class: 'count' }, `${i + 1} من ${s.phrases.length}`),
+      de(p[0], 'big'), el('p', { class: 'ar' }, p[1]), audio(raw),
+      p[2] ? el('p', { class: 'fast' }, icon('bolt'), 'بالحكي السريع: ', de(p[2])) : null,
+      el('div', { class: 'row' }, go)));
+    void say(raw[0]);
+    go.focus({ preventScroll: true });
+  }
+  function complete(i: number, end: number): void {
+    if (i >= end) { if (end >= s.phrases.length) next(); else card(end); return; }
+    const raw = s.phrases[i]!;
+    const word = blankOf(raw[0]);
+    const decoys = shuffle([...new Set(s.phrases.filter((x) => x !== raw).map((x) => blankOf(x[0])))].filter((x) => x.toLowerCase() !== word.toLowerCase())).slice(0, 2);
+    const gap = D(raw[0].replace(new RegExp(`(?<![A-Za-zÄÖÜäöüß{])${word}(?![A-Za-zÄÖÜäöüß}])`), '____'));
+    set(box, el('span', { class: 'count' }, 'كمّل الجملة'), el('p', { class: 'ar' }, A(raw[1])),
+      choiceTask(gap, [word, ...decoys], 0, () => complete(i + 1, end), true, () => { void say(raw[0]); }));
+  }
+  host.append(el('h2', {}, 'اسمع وعيد بصوت عالي'), el('p', { class: 'sub' }, 'نفس الكلمات، بس صارت جمل. خد الجملة قطعة وحدة، متل أغنية.'), box);
+  card(0);
+};
+
+/* ---------- 3) بدّل قطعة، بتطلع جملة جديدة ---------- */
+const swapStep = (s: Station): Step => (host, next) => {
+  const join = (frame: string, x: string) => frame.replace('{}', x);
+  const full = ([g, a]: Phrase): Phrase => [join(s.swap.frame[0], g), join(s.swap.frame[1], a)];
+  const left = shuffle(s.swap.slots).map((slot) => ({ slot, again: false }));
+  const total = left.length;
+  let won = 0;
+  const box = el('div', {});
+  function show(): void {
+    const q = left.shift();
+    if (!q) { next(); return; }
+    const model = full(q.slot);
+    set(box, el('span', { class: 'count' }, q.again ? 'مرة تانية لتثبت' : `${won + 1} من ${total}`),
+      speakTask({
+        goal: A(model[1]), seconds: 5, models: [model],
+        decoys: [full(s.swap.slots.find((x) => x !== q.slot)!)[0]],
+        done: (r) => {
+          if (r === 'miss' && !q.again) left.push({ ...q, again: true }); else if (!q.again) won++;
+          show();
+        },
+      }));
+  }
+  /* أول شي بيسمع القطع كلها، وبعدها بيحكي */
+  set(box, el('p', { class: 'cue' }, 'اسمع كل جملة وعيدها. بعدها رح تقولهن لحالك.'), s.swap.slots.map((x) => phraseRow(full(x))),
+    el('div', { class: 'row' }, btn('سمعتهن، دوري', show, { cls: 'primary', icon: 'next' })));
+  host.append(el('h2', {}, 'جملة وحدة، ست استخدامات'),
+    el('p', { class: 'sub' }, 'القالب: ', de(D(s.swap.frame[0]).replace(/\{\}\.?/, '…'), 'frame')), box);
+};
+
+/* ---------- 5) اسمع الموقف كامل: كل كلماته صارت معروفة ---------- */
 const listenStep = (s: Station): Step => (host, next) => {
   let alive = true;
   let shown = !canSpeak;
@@ -48,54 +163,11 @@ const listenStep = (s: Station): Step => (host, next) => {
   draw();
   actionsRow(!canSpeak);
   host.append(el('h2', {}, 'اسمع أول، بلا ما تقرا'),
-    el('p', { class: 'sub' }, A(s.scene), ' ', canSpeak ? 'مش لازم تفهم كلشي. حاول تلقط الفكرة.' : 'متصفحك ما بيدعم النطق، فاقرا الحوار.'), chat, actions);
+    el('p', { class: 'sub' }, A(s.scene), ' ', canSpeak ? 'صرت بتعرف كلمات دورك. اسمع كيف بيمشي الحديث، وبعدها بيجي دورك.' : 'متصفحك ما بيدعم النطق، فاقرا الحوار.'), chat, actions);
   return () => { alive = false; };
 };
 
-/* ---------- 2) جمل جاهزة: اسمع وعيد ---------- */
-const phrasesStep = (s: Station): Step => (host, next) => {
-  let i = 0;
-  const box = el('div', {});
-  function show(): void {
-    if (i >= s.phrases.length) { next(); return; }
-    const raw = s.phrases[i]!;
-    const p = P(raw);
-    const go = btn('عدتها، اللي بعدها', () => { store.spoke(); i++; show(); }, { cls: 'primary', icon: 'next' });
-    set(box, el('div', { class: 'task shadow' },
-      el('span', { class: 'count' }, `${i + 1} من ${s.phrases.length}`),
-      de(p[0], 'big'), el('p', { class: 'ar' }, p[1]), audio(raw),
-      p[2] ? el('p', { class: 'fast' }, icon('bolt'), 'بالحكي السريع: ', de(p[2])) : null,
-      el('div', { class: 'row' }, go)));
-    void say(raw[0]);
-    go.focus({ preventScroll: true });
-  }
-  host.append(el('h2', {}, 'اسمع وعيد بصوت عالي'), el('p', { class: 'sub' }, 'لا تحلّل الجملة. خدها قطعة وحدة، متل أغنية.'), box);
-  show();
-};
-
-/* ---------- 3) بدّل قطعة، بتطلع جملة جديدة ---------- */
-const swapStep = (s: Station): Step => (host, next) => {
-  const slots = shuffle(s.swap.slots);
-  let i = 0;
-  const box = el('div', {});
-  const join = (frame: string, x: string) => frame.replace('{}', x);
-  function show(): void {
-    if (i >= slots.length) { next(); return; }
-    const [g, a] = slots[i]!;
-    set(box, el('span', { class: 'count' }, `${i + 1} من ${slots.length}`),
-      speakTask({
-        goal: A(join(s.swap.frame[1], a)), seconds: 5,
-        models: [[join(s.swap.frame[0], g), join(s.swap.frame[1], a)]],
-        decoys: [join(s.swap.frame[0], slots[(i + 1) % slots.length]![0])],
-        done: () => { i++; show(); },
-      }));
-  }
-  host.append(el('h2', {}, 'جملة وحدة، ست استخدامات'),
-    el('p', { class: 'sub' }, 'القالب: ', de(D(s.swap.frame[0]).replace(/\{\}\.?/, '…'), 'frame')), box);
-  show();
-};
-
-/* ---------- 4) الحوار مع مفاجأة ---------- */
+/* ---------- 6) الحوار مع مفاجأة ---------- */
 const dialogStep = (s: Station): Step => (host, next) => {
   const turns: (NpcTurn | YouTurn)[] = [];
   let surpriseAt = -1;
@@ -139,7 +211,7 @@ const dialogStep = (s: Station): Step => (host, next) => {
   return () => { alive = false; };
 };
 
-/* ---------- 5) القطار، وبعده القاعدة بسطر ---------- */
+/* ---------- 4) القطار، وبعده القاعدة بسطر ---------- */
 export function ruleCard(r: Rule, level: Station['level']): HTMLElement {
   const arabic = el('div', { class: 'rule-ar' }, el('p', { class: 'rule-line' }, r.line), el('p', {}, el('b', {}, 'الجسر من العربي: '), r.bridge),
     el('details', {}, el('summary', {}, 'ليش؟ بدي تفاصيل أكتر'), el('p', {}, r.more)));
@@ -213,11 +285,13 @@ const finishStep = (s: Station): Step => (host, next) => {
 
 export function stationSteps(s: Station): { name: string; run: Step }[] {
   return [
-    { name: 'اسمع', run: listenStep(s) },
+    /* الترتيب مقصود: ولا خطوة بتطلب كلمة ما مرقت بخطوة قبلها */
+    { name: 'كلمات', run: wordsStep(s) },
     { name: 'عيد', run: phrasesStep(s) },
     { name: 'بدّل', run: swapStep(s) },
-    { name: 'احكي', run: dialogStep(s) },
     { name: 'القطار', run: trainStep(s) },
+    { name: 'اسمع', run: listenStep(s) },
+    { name: 'احكي', run: dialogStep(s) },
     ...(s.read ? [{ name: 'اقرا', run: readStep(s) }] : []),
     ...(s.write ? [{ name: 'اكتب', run: writeStep(s) }] : []),
     { name: 'المهمة', run: finishStep(s) },
@@ -241,7 +315,7 @@ export const stationView: View = (host, id) => {
   /* أصوات المحطة بتنزل من هلق، حتى ما تتأخر أو تنقطع بالباص */
   let here = true;
   const urls: string[] = [];
-  stationSpoken(s, (_, ...texts) => { for (const t of texts) { const u = t && clipUrl(D(t)); if (u) urls.push(u); } });
+  stationSpoken(s, (_, ...texts) => { for (const t of texts) if (t) urls.push(...clipsOf(t)); });
   void fetchClips(urls, undefined, () => here);
 
   function overview(): void {

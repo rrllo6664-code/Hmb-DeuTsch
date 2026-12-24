@@ -149,8 +149,24 @@ export function speakTask(o: SpeakOpts): HTMLElement {
       ? btn('احكي وخلّيه يفحص', check, { cls: 'primary mic', icon: 'mic' })
       : canRecord ? btn('سجّل صوتي', startRecording, { cls: 'mic', icon: 'mic' }) : null;
     const reveal = btn('حكيتها، فرجيني الجواب', () => show(), { cls: useCheck ? '' : 'primary' });
-    set(box, el('p', { class: 'goal' }, o.goal), clock, cue,
-      el('div', { class: 'row' }, reveal, mic),
+    /* المساعدة درجات: أول الجملة، وبعدها الجملة كلها مع صوتها. أحسن من السكوت. */
+    const hint = el('div', { class: 'hint-slot', 'aria-live': 'polite' });
+    let helped = 0;
+    const help = btn('ساعدني', () => {
+      helped++;
+      const words = target[0].split(' ');
+      if (helped === 1 && words.length > 1) {
+        set(hint, de(words.slice(0, Math.max(1, Math.floor(words.length / 2))).join(' ') + ' …', 'line'));
+        help.lastChild!.textContent = 'كمان مساعدة';
+        return;
+      }
+      set(hint, phraseRow(o.models[0]!, 1));
+      void say(o.models[0]![0], 'normal', 1);
+      cue.textContent = 'اسمعها، وعيدها بصوت عالي.';
+      help.remove();
+    }, { cls: 'quiet', icon: 'bulb' });
+    set(box, el('p', { class: 'goal' }, o.goal), clock, cue, hint,
+      el('div', { class: 'row' }, reveal, mic, help),
       o.wrong || o.decoys?.length ? btn('ما بقدر احكي هلق', choose, { cls: 'quiet small' }) : null);
 
     async function startRecording(): Promise<void> {
@@ -236,7 +252,7 @@ export function speakTask(o: SpeakOpts): HTMLElement {
 }
 
 /* ---------- سؤال اختيارات ---------- */
-export function choiceTask(q: string, options: string[], correct: number, done: (ok: boolean) => void, german = false): HTMLElement {
+export function choiceTask(q: string, options: string[], correct: number, done: (ok: boolean) => void, german = false, picked: () => void = () => {}): HTMLElement {
   const order = shuffle(options.map((text, i) => ({ text, ok: i === correct })));
   const foot = el('div', { class: 'row' });
   const list = el('div', { class: 'options' }, order.map((o) => {
@@ -246,6 +262,7 @@ export function choiceTask(q: string, options: string[], correct: number, done: 
       onclick: (e: MouseEvent) => {
         list.querySelectorAll<HTMLButtonElement>('.option').forEach((b) => { b.disabled = true; if (b.dataset.ok) b.classList.add('right'); });
         if (!o.ok) (e.currentTarget as HTMLElement).classList.add('wrong');
+        picked();
         const next = btn('كمّل', () => done(o.ok), { cls: 'primary', icon: 'next' });
         set(foot, next);
         next.focus({ preventScroll: true });

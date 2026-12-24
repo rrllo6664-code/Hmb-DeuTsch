@@ -5,6 +5,8 @@ import { readFileSync } from 'node:fs';
 const { chromium } = createRequire(import.meta.url)('playwright');
 const base = process.argv[2] ?? 'http://localhost:4173/';
 const shots = process.argv[3];
+/** PROFILE=named: طالب كاتب اسمه ومعلوماته، وجمله لازم تطلع بصوت المعلّم كمان */
+const named = process.env.PROFILE === 'named';
 const ids = (f, re = /^\s*(?:\{\s*)?id: '([a-z-]+)'/gm) => [...readFileSync(`src/content/${f}.ts`, 'utf8').matchAll(re)].map((m) => m[1]);
 const extras = readFileSync('src/content/extras.ts', 'utf8');
 const between = (name) => { const s = extras.slice(extras.indexOf(`export const ${name}`)); return [...s.slice(0, s.indexOf('\n];')).matchAll(/id: '([a-z-]+)'/g)].map((m) => m[1]); };
@@ -16,7 +18,7 @@ const jobs = [
   'game-article', 'game-listen', 'game-spell', 'placement',
 ];
 const mock = () => {
-  localStorage.setItem('hm-deutsch-v4', localStorage.getItem('hm-deutsch-v4') ?? JSON.stringify({ placed: true }));
+  localStorage.setItem('hm-deutsch-v4', localStorage.getItem('hm-deutsch-v4') ?? JSON.stringify({ version: 5, placed: true, ...(window.name === 'named' ? { profileSet: true, profile: { name: 'Hussam Alsabbagh', gender: 'm', city: 'Aleppo', town: 'Köln', job: 'Fahrer', months: 9 } } : {}) }));
   /* أي نص بيوصل لصوت الجهاز يعني ما إله مقطع جاهز */
   window.noClip = [];
   window.speechSynthesis.speak = (u) => { window.noClip.push(u.text); u.onstart?.(new Event('start')); setTimeout(() => u.onend?.(new Event('end')), 5); };
@@ -29,13 +31,14 @@ async function run(job) {
   const p = await c.newPage();
   const errors = [];
   p.on('pageerror', (e) => errors.push(e.message));
+  if (named) await p.addInitScript(() => { window.name = 'named'; });
   await p.addInitScript(mock);
   await p.goto(base + '#' + job);
   const res = await p.evaluate(async () => {
     const wait = (ms) => new Promise((r) => setTimeout(r, ms));
     const seen = [];
     let over = 0;
-    for (let i = 0; i < 260; i++) {
+    for (let i = 0; i < 600; i++) {
       await wait(14);
       const main = document.querySelector('main');
       over = Math.max(over, document.documentElement.scrollWidth - innerWidth);
@@ -50,7 +53,7 @@ async function run(job) {
       const spell = main.querySelector('#spell'); if (spell && !spell.readOnly && !spell.value) spell.value = 'test';
       const el = by(/^فرجيني الحل/) ?? by(/حكيتها/) ?? by(/^قلتها/) ?? tile ?? good ?? opt[0] ?? main.querySelector('.art-btn:enabled') ?? main.querySelector('.round')
         ?? [...vis].reverse().find((e) => e.matches('.btn.primary')) ?? [...vis].reverse().find((e) => e.matches('.btn:not(.quiet):not(.small)'));
-      if (!el) { if (i > 250) return { ok: false, why: 'ما في زر', seen, text, over }; continue; }
+      if (!el) { if (i > 590) return { ok: false, why: 'ما في زر', seen, text, over }; continue; }
       seen.push(el.textContent.slice(0, 26));
       el.click();
     }

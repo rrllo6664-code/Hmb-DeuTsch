@@ -1,14 +1,13 @@
 import { capitalize, trainText } from '../core/train';
 import { defaultProfile, fillDe, type Profile } from '../core/text';
 import { stations, wordsOf } from './index';
+import { MONTHS, pieceClips, TOWNS, type PieceClip } from './pieces';
 import { appointments } from './appointments';
 import { aboutMe, alphabet, calls, homeCities, jobs, letterGroups, placement, sounds } from './extras';
 import { REASONS, scenes } from './scenes';
 import { berlin, slang } from './slang';
 import type { Phrase, Station } from './types';
 
-/** أسماء المدن الشائعة: جملها إلها صوت جاهز. غيرها بينقال بصوت الجهاز. */
-const TOWNS = ['Berlin', 'Hamburg', 'München', 'Köln', 'Frankfurt', 'Stuttgart', 'Düsseldorf', 'Leipzig', 'Dortmund', 'Essen', 'Bremen', 'Dresden', 'Hannover', 'Nürnberg', 'Duisburg', 'Bochum', 'Wuppertal', 'Bonn', 'Münster', 'Mannheim'];
 export const HERO = ['Ich spreche Deutsch', 'Jeden Tag spreche ich Deutsch', 'Jeden Tag spreche ich besser Deutsch'];
 export const SOUND_TEST = ['Guten Tag, wie geht es Ihnen?', 'Guten Tag! Hören Sie mich?'];
 
@@ -59,7 +58,10 @@ export function filledSpoken(): Spoken[] {
     if (slots.has('{job}')) for (const j of jobs) for (const gender of ['m', 'f'] as const) put(text, voice, { ...defaultProfile, job: j[0], gender });
     if (slots.has('{city}')) for (const c of homeCities) put(text, voice, { ...defaultProfile, city: c[0] });
     if (slots.has('{town}')) for (const town of TOWNS) put(text, voice, { ...defaultProfile, town });
-    if (slots.has('{months}')) for (let months = 2; months <= 36; months++) put(text, voice, { ...defaultProfile, months });
+    if (slots.has('{months}')) for (const months of MONTHS) put(text, voice, { ...defaultProfile, months });
   }
   return [...out].map(([text, voice]) => ({ text, voice }));
 }
+
+/** قطع الجمل اللي فيها معلومات الطالب، للي ما إلهن مقطع كامل */
+export const spokenPieces = (): PieceClip[] => pieceClips(allSpoken().map((x) => x.text).filter((t) => t.includes('{')));
