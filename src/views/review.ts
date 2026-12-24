@@ -5,6 +5,7 @@ import type { ErrorTag, Phrase, TrainStep, WrongAnswer } from '../content/types'
 import { LEVELS } from '../content/types';
 import { pick } from '../core/text';
 import { parseTrain } from '../core/train';
+import { yourTurns } from '../core/vocab';
 import { btn, de, el, link, set } from '../ui/dom';
 import { head, speakTask, trainTask } from '../ui/parts';
 import { nextStation } from './station';
@@ -81,22 +82,24 @@ export const reviewView: View = (host) => {
 /* ---------- دفتر الأخطاء: نفس نوع الغلط، بجملة جديدة ---------- */
 const TRAIN_TAGS: ErrorTag[] = ['verb2', 'verbEnd', 'order'];
 
+/** من محطات خلّصها الطالب. وإذا ما فيها تمرين من هالنوع، من مستواه. */
 function drillFor(tag: ErrorTag): { train?: TrainStep; wrong?: { goal: string; ok: Phrase[]; no: WrongAnswer } } {
   const max = LEVELS.indexOf(store.state.level);
   const seen = new Set(store.state.errors.map((e) => e.right));
-  const pool = stations.filter((s) => LEVELS.indexOf(s.level) <= max || store.stationDone(s.id));
+  const pools = [stations.filter((s) => store.stationDone(s.id)), stations.filter((s) => LEVELS.indexOf(s.level) <= max || store.stationDone(s.id))];
+  const from = <T>(get: (s: (typeof stations)[number]) => T[]): T[] => pools.map((p) => p.flatMap(get)).find((x) => x.length > 0) ?? [];
   if (TRAIN_TAGS.includes(tag)) {
-    const all = pool.flatMap((s) => s.train).filter((t) => {
+    const all = from((s) => s.train.filter((t) => {
       const w = parseTrain(t.de);
       if (w.length < 4) return false;
       if (tag === 'verbEnd') return w.some((x) => x.kind === 'end' || x.kind === 'subverb');
       if (tag === 'verb2') return !/^(\*|Ich\b|Wir\b)/.test(t.de);
       return true;
-    });
+    }));
     const fresh = all.filter((t) => !seen.has(D(parseTrain(t.de).map((w) => w.text).join(' ')) + '.'));
     return { train: pick(fresh.length ? fresh : all) };
   }
-  const all = pool.flatMap((s) => s.dialog.flatMap((t) => (t.kind === 'surprise' ? t.branches.map((b) => b[1]) : t.kind === 'you' ? [t] : []))).filter((t) => t.no[2] === tag);
+  const all = from((s) => yourTurns(s.dialog).filter((t) => t.no[2] === tag));
   const fresh = all.filter((t) => !seen.has(D(t.ok[0]![0])));
   return { wrong: pick(fresh.length ? fresh : all) };
 }

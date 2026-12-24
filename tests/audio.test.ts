@@ -9,7 +9,7 @@ describe('مقاطع الصوت', () => {
   const ids_ = [...new Set(filledSpoken().map((s) => clipName(s.text)))].sort();
   it('القائمة مطابقة للمحتوى', () => { expect([...ids.main, ...ids.other].sort()).toEqual(ids_); });
   it.each(VOICES.map((v) => v.id))('كل جملة إلها مقطع بصوت %s، وما في مقطع زايد', (v) => {
-    const need = [...ids.main, ...(v === 'anna' || v === 'paul' ? ids.other : [])].sort();
+    const need = [...ids.main, ...ids.pieces, ...(v === 'anna' || v === 'paul' ? ids.other : [])].sort();
     expect(readdirSync(`public/audio/${v}`).map((f) => f.replace('.mp3', '')).sort()).toEqual(need);
   });
   it('الشخص التاني دايمًا من الجنس التاني', () => {

@@ -33,6 +33,7 @@ export const scenes: Scene[] = [
   {
     id: 'pharmacy-other-meds', place: 'health', level: 'A1', title: 'سألتني الصيدلانية شي وقلت Ja',
     story: 'كنت بالصيدلية وعطيتها الوصفة. سألتني شي ما فهمته، فقلت Ja وطلعت.',
+    oops: 'كتبت عندها إنك عم تاخد أدوية تانية، ونادت الصيدلي ليراجع الوصفة. وإنت واقف ومش عارف ليش.',
     tags: 'صيدلية دوا وصفة أدوية medikamente rezept apotheke andere noch nehmen تانية',
     line: ['Nehmen Sie noch andere Medikamente?', 'عم تاخد أدوية تانية كمان؟', 'Nehmen Se sonst noch was?'],
     parts: [['Nehmen Sie', 'عم تاخد'], ['noch andere', 'تانية كمان'], ['Medikamente?', 'أدوية؟']], key: 'andere Medikamente',
@@ -46,6 +47,7 @@ export const scenes: Scene[] = [
   {
     id: 'doctor-reception', place: 'health', level: 'A1', title: 'الاستقبال عند الدكتور',
     story: 'وصلت عند الدكتور، والموظفة حكت بسرعة ومدّت إيدها. ما عرفت شو بدها.',
+    oops: 'ضلّت مادّة إيدها وناطرة الكرت. والدور وراك صار أطول.',
     tags: 'دكتور عيادة استقبال كرت تأمين karte versichertenkarte praxis arzt empfang إيدها',
     line: ['Haben Sie Ihre Versichertenkarte dabei?', 'معك كرت التأمين الصحي؟', 'Einmal die Karte, bitte.'],
     parts: [['Haben Sie', 'معك'], ['Ihre Versichertenkarte', 'كرت التأمين الصحي'], ['dabei?', '(حاملو) معك؟']], key: 'Karte … dabei',
@@ -59,6 +61,7 @@ export const scenes: Scene[] = [
   {
     id: 'doctor-pain', place: 'health', level: 'A2', title: 'الدكتور سأل كيف الوجع',
     story: 'الدكتور سألني عن الوجع، وكل اللي طلع معي: «هون». ما عرفت أشرح.',
+    oops: 'سألك سؤال فيه خيارين، و Ja ما بتجاوب عليه. رجع سأل، والوجع لسا ما انوصف.',
     tags: 'وجع ألم دكتور schmerzen stechend drückend wo wie هون أشرح',
     line: ['Wie fühlt sich der Schmerz an? Eher stechend oder drückend?', 'كيف الوجع؟ متل نخزة ولا متل ضغط؟', 'Sticht’s oder drückt’s?'],
     parts: [['Wie fühlt sich der Schmerz an?', 'كيف بتحس الوجع؟'], ['Eher stechend', 'أقرب لنخزة'], ['oder drückend?', 'ولا متل ضغط؟']], key: 'stechend oder drückend',
@@ -72,6 +75,7 @@ export const scenes: Scene[] = [
   {
     id: 'checkout', place: 'shop', level: 'A1', title: 'سؤال سريع عالصندوق',
     story: 'كنت عالصندوق والدور طويل. البيّاعة قالت كلمتين بسرعة، والكل صار يطلع فيي.',
+    oops: 'طبعتلك الفاتورة. هالمرة ما صار شي، بس إنت ما بتعرف على شو وافقت.',
     tags: 'سوبرماركت صندوق كاسة دفع فاتورة bon kasse beleg payback karte بسرعة',
     line: ['Brauchen Sie den Kassenbon?', 'بدك الفاتورة؟', 'Bon?'],
     parts: [['Brauchen Sie', 'بدك / بيلزمك'], ['den Kassenbon?', 'فاتورة الشراء؟']], key: 'Bon',
@@ -85,6 +89,7 @@ export const scenes: Scene[] = [
   {
     id: 'missing-word', place: 'shop', level: 'A2', title: 'بدي غرض وما بعرف اسمه',
     story: 'رحت على محل أدوات بدي المفتاح اللي بيفك البراغي، وما عرفت شو اسمه بالألماني.',
+    oops: 'سألتك «شو عم تدوّر؟» وقلتلها «إي». ابتسمت وراحت تساعد زبون تاني.',
     tags: 'محل أدوات برغي مفك كلمة نسيت اسم werkzeug schraubenzieher baumarkt',
     line: ['Was genau suchen Sie denn?', 'شو عم تدوّر بالضبط؟', 'Was soll’s denn sein?'],
     parts: [['Was genau', 'شو بالضبط'], ['suchen Sie', 'عم تدوّر'], ['denn?', '(بتخلي السؤال ألطف)']], key: 'suchen',
@@ -98,6 +103,7 @@ export const scenes: Scene[] = [
   {
     id: 'return-item', place: 'shop', level: 'B1', title: 'ما قبلوا يرجّعولي الغرض',
     story: 'رجّعت كنزة على المحل، والموظفة قالت لأ بجملة طويلة. ما عرفت دافع عن حالي.',
+    oops: 'يعني وافقتها إنو الكنزة ما بترجع. رجعت عالبيت ومعك الكنزة.',
     tags: 'محل ترجيع تبديل فاتورة umtausch zurückgeben reduziert ausgeschlossen لأ كنزة',
     line: ['Reduzierte Ware ist leider vom Umtausch ausgeschlossen.', 'البضاعة المخفّضة ما بتتبدّل للأسف.', 'Reduziertes nehmen wir nicht zurück.'],
     parts: [['Reduzierte Ware', 'البضاعة المخفّضة'], ['ist leider', 'للأسف'], ['vom Umtausch ausgeschlossen', 'مستثناة من التبديل']], key: 'vom Umtausch ausgeschlossen',
@@ -111,6 +117,7 @@ export const scenes: Scene[] = [
   {
     id: 'office-missing-paper', place: 'office', level: 'A2', title: 'ناقصك ورقة، وما فهمت أي وحدة',
     story: 'بالبلدية قالتلي الموظفة إنو ناقص شي ورجّعتلي أوراقي. طلعت بلا ما أعرف شو الناقص.',
+    oops: 'رجّعتلك الأوراق ونادت الرقم اللي بعدك. وإنت لسا ما بتعرف شو الورقة الناقصة.',
     tags: 'بلدية دائرة ورقة ناقص أوراق موظفة رجعت amt bürgeramt fehlt unterlagen nachweis',
     line: ['Da fehlt noch ein Nachweis. So kann ich das nicht bearbeiten.', 'لسا ناقص إثبات. هيك ما بقدر أمشّي المعاملة.', 'Da fehlt noch was, so wird das nix.'],
     parts: [['Da fehlt noch', 'لسا ناقص'], ['ein Nachweis.', 'إثبات (ورقة بتثبت)'], ['So kann ich das nicht bearbeiten.', 'هيك ما بقدر أمشّيها']], key: 'fehlt',
@@ -124,6 +131,7 @@ export const scenes: Scene[] = [
   {
     id: 'office-number', place: 'office', level: 'A1', title: 'سألني شي عند الباب',
     story: 'فتت عالدائرة، والحارس عند الباب وقّفني وسألني شي. طلعت الورقة وسكتت.',
+    oops: 'سألك «موعد ولا تسليم؟» وقلتله «إي». بعتك على دور غلط، ونطرت ساعة.',
     tags: 'دائرة حارس باب موعد رقم security termin nummer ausländerbehörde amt وقفني',
     line: ['Haben Sie einen Termin, oder wollen Sie nur etwas abgeben?', 'عندك موعد، ولا بس بدك تسلّم شي؟', 'Termin oder nur abgeben?'],
     parts: [['Haben Sie einen Termin,', 'عندك موعد'], ['oder wollen Sie nur', 'ولا بدك بس'], ['etwas abgeben?', 'تسلّم شي؟']], key: 'Termin oder abgeben',
@@ -137,6 +145,7 @@ export const scenes: Scene[] = [
   {
     id: 'office-decision', place: 'office', level: 'B2', title: 'وقّعت على شي مش فاهمه',
     story: 'الموظف شرحلي قرار بلغة صعبة وقلي وقّع هون. وقّعت، ولهلق مش متأكد على شو.',
+    oops: 'وقّعت إنك تبلّغت بواجباتك. وإذا نسيت واحد منهن، رح يقولولك: موقّع هون.',
     tags: 'توقيع قرار موظف وقعت unterschreiben bescheid jobcenter verstanden صعبة',
     line: ['Mit Ihrer Unterschrift bestätigen Sie, dass Sie über Ihre Pflichten belehrt wurden.', 'بتوقيعك بتأكّد إنك تبلّغت بواجباتك.', 'Einmal hier unterschreiben, dass Sie Bescheid wissen.'],
     parts: [['Mit Ihrer Unterschrift bestätigen Sie,', 'بتوقيعك بتأكّد'], ['dass Sie über Ihre Pflichten', 'إنك بخصوص واجباتك'], ['belehrt wurden.', 'تبلّغت / انشرحلك']], key: 'bestätigen Sie',
@@ -150,6 +159,7 @@ export const scenes: Scene[] = [
   {
     id: 'ticket-control', place: 'transport', level: 'A2', title: 'المفتّش بالقطار',
     story: 'إجا المفتّش، وتذكرتي كانت بالموبايل والبطارية خلصت. حكى كتير وما عرفت شو قله.',
+    oops: 'قلتله معك تذكرة، فمد إيده وقال: فرجيني ياها. والموبايل طافي.',
     tags: 'قطار باص مفتش تذكرة غرامة موبايل بطارية fahrkarte kontrolle akku strafe schwarzfahren',
     line: ['Die Fahrscheine, bitte! Haben Sie einen gültigen Fahrschein?', 'التذاكر من فضلكم! معك تذكرة صالحة؟', 'Fahrscheine, bitte!'],
     parts: [['Die Fahrscheine, bitte!', 'التذاكر من فضلكم!'], ['Haben Sie', 'معك'], ['einen gültigen Fahrschein?', 'تذكرة صالحة؟']], key: 'Fahrschein',
@@ -163,6 +173,7 @@ export const scenes: Scene[] = [
   {
     id: 'announcement', place: 'transport', level: 'A2', title: 'إعلان بالمحطة وما فهمت شي',
     story: 'صار إعلان بالمحطة، والكل قام ومشي. ضليت واقف لحالي وراح القطار.',
+    oops: 'الإعلان ما بينطر جواب. القطار طلع من رصيف سبعة وإنت عالرصيف القديم.',
     tags: 'محطة إعلان قطار رصيف تأخير gleis durchsage fällt aus verspätung راح',
     line: ['Der Zug fährt heute abweichend von Gleis sieben.', 'القطار اليوم بيطلع من رصيف سبعة بدل المعتاد.', 'Heute Gleis sieben.'],
     parts: [['Der Zug fährt heute', 'القطار اليوم بيطلع'], ['abweichend', 'على غير العادة'], ['von Gleis sieben.', 'من رصيف سبعة.']], key: 'abweichend von Gleis',
@@ -176,6 +187,7 @@ export const scenes: Scene[] = [
   {
     id: 'ask-directions-back', place: 'transport', level: 'A1', title: 'حدا سألني عن الطريق',
     story: 'ست كبيرة وقّفتني وسألتني عن الطريق. كنت بعرف الجواب، بس قلت Nein ومشيت.',
+    oops: 'فرحت الست وسألتك وين الصيدلية. هلق دورك تكمّل، وإنت ما جهّزت شي.',
     tags: 'طريق شارع سألتني محطة weg wo ist bahnhof ست كبيرة دلني',
     line: ['Entschuldigung, kennen Sie sich hier aus?', 'عفوًا، بتعرف هالمنطقة؟', 'Tschuldigung, sind Sie von hier?'],
     parts: [['Entschuldigung,', 'عفوًا'], ['kennen Sie sich … aus?', 'عندك معرفة بـ…؟'], ['hier', 'هون (بالمنطقة)']], key: 'kennen Sie sich aus',
@@ -189,6 +201,7 @@ export const scenes: Scene[] = [
   {
     id: 'work-instruction', place: 'work', level: 'A2', title: 'المدير شرحلي شي، وقلت Ja وما فهمت',
     story: 'المدير شرحلي شغلة بسرعة وسأل «فهمت؟». قلت Ja، وبعدها عملتها غلط.',
+    oops: 'المدير افتكر إنك فهمت الترتيب وراح. عبّيت الرفوف قبل ما تفضّي الصناديق.',
     tags: 'شغل مدير شرح مهمة chef arbeit erklären verstanden غلط بسرعة',
     line: ['Erst die Kisten ausräumen, dann die Regale auffüllen. Alles klar?', 'بالأول فضّي الصناديق، وبعدين عبّي الرفوف. تمام؟', 'Erst die Kisten, dann die Regale, klar?'],
     parts: [['Erst die Kisten ausräumen,', 'بالأول فضّي الصناديق'], ['dann die Regale auffüllen.', 'وبعدين عبّي الرفوف'], ['Alles klar?', 'تمام؟ / فهمت؟']], key: 'erst … dann',
@@ -202,6 +215,7 @@ export const scenes: Scene[] = [
   {
     id: 'work-break', place: 'work', level: 'A2', title: 'الاستراحة والكل عم يحكي',
     story: 'بالاستراحة الزملا عم يحكوا ويضحكوا. حدا سألني شي، فابتسمت وطلعت بالموبايل.',
+    oops: 'قال: حلو! وشو رح تعمل؟ والكل صار يطلع فيك وناطر.',
     tags: 'استراحة زملا يحكوا يضحكوا pause kollegen smalltalk wochenende قهوة ابتسمت',
     line: ['Und bei dir? Hast du am Wochenende was Schönes vor?', 'وإنت؟ عندك شي حلو بنهاية الأسبوع؟', 'Und du? Was Schönes vor am Wochenende?'],
     parts: [['Und bei dir?', 'وإنت؟'], ['Hast du … vor?', 'مخطط لـ…؟'], ['was Schönes', 'شي حلو']], key: 'was … vor',
@@ -215,6 +229,7 @@ export const scenes: Scene[] = [
   {
     id: 'work-meeting', place: 'work', level: 'B1', title: 'سألوني رأيي بالاجتماع',
     story: 'بالاجتماع سألوني شو رأيي قدام الكل. كان عندي رأي، بس قلت «إي، منيح».',
+    oops: 'سألك شو رأيك وقلت «إي». المدير كمّل، ورأيك المنيح ضل معك.',
     tags: 'اجتماع رأي قدام الكل meeting meinung besprechung منيح سألوني',
     line: ['Wie siehst du das? Du hast dazu noch gar nichts gesagt.', 'إنت شو رأيك؟ ما حكيت شي عن الموضوع لهلق.', 'Und du, was meinst du?'],
     parts: [['Wie siehst du das?', 'كيف شايفها إنت؟'], ['Du hast dazu', 'إنت عن هالموضوع'], ['noch gar nichts gesagt.', 'لسا ما قلت شي أبدًا']], key: 'Wie siehst du das',
@@ -228,6 +243,7 @@ export const scenes: Scene[] = [
   {
     id: 'work-criticism', place: 'work', level: 'B2', title: 'انتقدوني وما عرفت رد',
     story: 'زميل انتقد شغلي قدام المدير. كنت محق، بس الكلمات راحت مني.',
+    oops: 'يعني وافقته إنك غلطت، قدام المدير. مع إنك كنت محق.',
     tags: 'نقد انتقد زميل مدير دافع kritik fehler vorwurf محق شغلي',
     line: ['Das hätte man auch früher merken können, oder?', 'كان ممكن حدا ينتبه لهالشي أبكر، مو؟', 'Hätte man auch früher merken können, ne?'],
     parts: [['Das hätte man auch', 'هالشي كان الواحد'], ['früher', 'أبكر'], ['merken können, oder?', 'ممكن ينتبهله، مو؟']], key: 'hätte … können',
@@ -241,6 +257,7 @@ export const scenes: Scene[] = [
   {
     id: 'neighbour-hall', place: 'home', level: 'A2', title: 'جارتي حكت معي عالدرج',
     story: 'جارتي وقّفتني عالدرج وحكت شي عن الزبالة. هزّيت راسي وطلعت.',
+    oops: 'افتكرت إنك فهمت. الأسبوع الجاي لقت الورق بحاوية غلط، وزعلت.',
     tags: 'جار جارة درج زبالة نفايات müll nachbar treppenhaus tonne هزيت راسي',
     line: ['Der Müll muss getrennt werden. Das Papier gehört in die blaue Tonne.', 'الزبالة لازم تنفرز. الورق مكانه بالحاوية الزرقا.', 'Papier kommt in die Blaue!'],
     parts: [['Der Müll muss getrennt werden.', 'الزبالة لازم تنفرز'], ['Das Papier gehört', 'الورق مكانه'], ['in die blaue Tonne.', 'بالحاوية الزرقا']], key: 'gehört in',
@@ -254,6 +271,7 @@ export const scenes: Scene[] = [
   {
     id: 'landlord-repair', place: 'home', level: 'B1', title: 'التدفئة خربانة وصاحب البيت ما رد',
     story: 'اتصلت بصاحب البيت لأنو التدفئة خربانة. قال جملة وسكّر، والبيت لسا برد.',
+    oops: 'وافقت إنو يبعت حدا «لما بيصير معه وقت». يعني ما في موعد، والبيت لسا برد.',
     tags: 'تدفئة صاحب البيت خربان برد تصليح heizung vermieter kaputt handwerker مي',
     line: ['Ich schicke Ihnen bei Gelegenheit mal jemanden vorbei.', 'ببعتلك حدا لما بيصير معي وقت.', 'Ich schick da mal wen vorbei.'],
     parts: [['Ich schicke Ihnen', 'ببعتلك'], ['bei Gelegenheit', 'لما تصير فرصة (بلا موعد!)'], ['mal jemanden vorbei.', 'حدا لعندك']], key: 'bei Gelegenheit',
@@ -267,6 +285,7 @@ export const scenes: Scene[] = [
   {
     id: 'kita-door', place: 'school', level: 'A2', title: 'المعلمة حكت عن ابني وما فهمت',
     story: 'المعلمة وقّفتني عند الباب وحكت عن ابني، ووجهها جدّي. قلت Okay، ورحت عالبيت قلقان.',
+    oops: 'المعلمة كمّلت شغلها. وإنت رجعت قلقان وما سألت إذا ابنك منيح.',
     tags: 'روضة مدرسة معلمة ابني بنتي كيتا kita erzieherin sohn tochter gestritten جدي',
     line: ['Ihr Sohn hat sich heute mit einem anderen Kind gestritten.', 'ابنك اليوم تخانق مع ولد تاني.', 'Der hat sich heute ein bisschen gezankt.'],
     parts: [['Ihr Sohn hat sich heute', 'ابنك اليوم'], ['mit einem anderen Kind', 'مع ولد تاني'], ['gestritten.', 'تخانق']], key: 'gestritten',
@@ -280,6 +299,7 @@ export const scenes: Scene[] = [
   {
     id: 'parents-evening', place: 'school', level: 'B1', title: 'اجتماع الأهل',
     story: 'باجتماع الأهل طلبوا متطوّعين، والكل طلع فيي. ما فهمت شو المطلوب.',
+    oops: 'مبروك! كتبوا اسمك متطوّع بحفلة الصيف، وإنت ما بتعرف شو رح تعمل.',
     tags: 'اجتماع أهل مدرسة متطوع elternabend elternvertreter freiwillige مطلوب',
     line: ['Wer könnte sich vorstellen, beim Sommerfest mitzuhelfen?', 'مين بيقدر يساعد بحفلة الصيف؟', 'Wer hilft beim Sommerfest?'],
     parts: [['Wer könnte sich vorstellen,', 'مين حابب / بيقدر'], ['beim Sommerfest', 'بحفلة الصيف'], ['mitzuhelfen?', 'يساعد؟']], key: 'mitzuhelfen',
@@ -293,6 +313,7 @@ export const scenes: Scene[] = [
   {
     id: 'phone-hold', place: 'phone', level: 'A2', title: 'التلفون: حكوا بسرعة وسكّرت',
     story: 'اتصلت لاحجز موعد. ردّت الموظفة بجملة طويلة وسريعة، فخفت وسكّرت الخط.',
+    oops: 'منيح، بس كمان ضل عالخط. إذا سكّرت لأنو صار سكوت، راح الموعد.',
     tags: 'تلفون اتصلت سكرت موعد بسرعة anruf telefon verbinden warteschleife خط',
     line: ['Bleiben Sie bitte kurz in der Leitung, ich verbinde Sie.', 'خليك عالخط لحظة، بحوّلك.', 'Moment, ich verbinde.'],
     parts: [['Bleiben Sie bitte kurz', 'ضل لحظة من فضلك'], ['in der Leitung,', 'عالخط'], ['ich verbinde Sie.', 'بحوّلك']], key: 'verbinde',
@@ -306,6 +327,7 @@ export const scenes: Scene[] = [
   {
     id: 'phone-delivery', place: 'phone', level: 'A2', title: 'سائق التوصيل اتصل',
     story: 'سائق التوصيل اتصل فيي وحكى بسرعة. قلت Ja ja، وما إجا الطرد.',
+    oops: 'السائق نطر دقيقة وما فهم وين بيدق. راح، والطرد معه.',
     tags: 'توصيل سائق طرد اتصل باب جرس paket fahrer klingel adresse lieferung',
     line: ['Ich stehe vor der Tür, aber Ihr Name steht nicht auf der Klingel.', 'أنا قدام الباب، بس اسمك مش عالجرس.', 'Steh vor der Tür, find die Klingel nich.'],
     parts: [['Ich stehe vor der Tür,', 'أنا واقف قدام الباب'], ['aber Ihr Name', 'بس اسمك'], ['steht nicht auf der Klingel.', 'مش مكتوب عالجرس']], key: 'Klingel',
@@ -319,6 +341,7 @@ export const scenes: Scene[] = [
   {
     id: 'street-compliment', place: 'street', level: 'A1', title: 'مدحوا ألمانيتي وانحرجت',
     story: 'حدا قلي إنو ألمانيتي منيحة. انحرجت وقلت Nein nein ومشيت.',
+    oops: 'مش غلط، بس طلعت غريبة شوي. جملة شكر صغيرة بتفتح حديث.',
     tags: 'مدح انحرجت ألماني منيح kompliment deutsch gut لغة قلي',
     line: ['Sie sprechen aber gut Deutsch!', 'بس ألمانيتك منيحة!', 'Du sprichst ja richtig gut Deutsch!'],
     parts: [['Sie sprechen', 'إنت بتحكي'], ['aber', '(هون للمفاجأة، مش «بس»)'], ['gut Deutsch!', 'ألماني منيح!']], key: 'gut Deutsch',
@@ -332,6 +355,7 @@ export const scenes: Scene[] = [
   {
     id: 'street-english', place: 'street', level: 'A1', title: 'قلبوا معي إنجليزي',
     story: 'بلّشت احكي ألماني بالمقهى، والنادل قلب إنجليزي فورًا. كملت إنجليزي وانزعجت من حالي.',
+    oops: 'كمّل إنجليزي. وراحت عليك فرصة تتدرّب.',
     tags: 'إنجليزي english قلب مقهى نادل kaffee switch ألماني انزعجت',
     line: ['Oh, we can speak English, no problem!', 'فينا نحكي إنجليزي، مش مشكلة!'],
     parts: [['we can speak English', 'فينا نحكي إنجليزي'], ['no problem!', 'مش مشكلة!']], key: 'Deutsch, bitte',
@@ -345,6 +369,7 @@ export const scenes: Scene[] = [
   {
     id: 'street-rude', place: 'street', level: 'B1', title: 'حدا كان فظّ معي',
     story: 'حدا صرّخ عليي لأني واقف بطريق البسكليتات. ما عرفت رد، وضليت متضايق كل النهار.',
+    oops: 'قلتله إنك ما بتعرف تقرا! هزّ راسه وراح، وإنت اتضايقت أكتر.',
     tags: 'فظ صرخ عليي بسكليت طريق شارع unhöflich schreien radweg متضايق عنصري',
     line: ['Mensch, das ist ein Radweg! Können Sie nicht lesen?', 'يا زلمة، هاد طريق بسكليتات! ما بتعرف تقرا؟', 'Ey, Radweg!'],
     parts: [['Mensch,', 'يا زلمة (تذمّر)'], ['das ist ein Radweg!', 'هاد طريق بسكليتات!'], ['Können Sie nicht lesen?', 'ما بتعرف تقرا؟']], key: 'Radweg',

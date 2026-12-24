@@ -240,7 +240,7 @@ export const a1: Station[] = [
       n('Wie ist Ihr Name, bitte?', 'شو الاسم من فضلك؟', 'Ihr Name?'),
       y('قول اسمك', [['Mein Name ist {name}.', 'اسمي {name}.'], ['Ich heiße {name}.', 'اسمي {name}.']], ['Mein Name {name}.', 'ناقص ist: Mein Name ist {name}.', 'sein']),
       n('Danke. Bringen Sie bitte Ihre Karte mit.', 'شكرًا. جيب كرت التأمين معك.'),
-      y('أكّد وودّع', [['Ja, mache ich. Auf Wiederhören!', 'أكيد. مع السلامة!']], ['Ja. Auf Wiedersehen, bis nie!', 'عالتلفون منقول: Auf Wiederhören.', 'sense']),
+      y('أكّد وودّع', [['Ja, mache ich. Auf Wiederhören!', 'أكيد. مع السلامة!']], ['Ja. Auf Wiedersehen!', 'عالتلفون منقول: Auf Wiederhören.', 'sense']),
     ],
     train: [
       { de: 'Ich|*habe|einen Termin', ar: 'عندي موعد' },

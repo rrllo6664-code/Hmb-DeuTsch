@@ -5,19 +5,27 @@ import { findScenes } from '../core/find-scene';
 import { canSpeak } from '../core/speech';
 import { LEVELS } from '../content/types';
 import { shuffle } from '../core/text';
-import { add, btn, de, el, link, set } from '../ui/dom';
+import { add, btn, de, el, link, set, type Child } from '../ui/dom';
 import { icon } from '../ui/icons';
 import { audio, head, phraseRow, speakTask, type SpeakResult } from '../ui/parts';
 
 /** اللي كتبه الطالب، بينتقل من صفحة البحث للمشهد. بيضل على جهازه. */
 const draft: { story: string; reason: StuckReason | null; place: string } = { story: '', reason: null, place: '' };
 
+const GRADES = [
+  { name: 'هادي', text: 'صوت عادي، والكتابة قدامك، ومعك مساعدة.' },
+  { name: 'عادي', text: 'بلا كتابة. إذا ما فهمت، بتقدر تكشفها.' },
+  { name: 'متل الحياة', text: 'سريع، وبحكي الشارع، وبلا مساعدة.' },
+] as const;
+const stars = (count: number): HTMLElement => el('span', { class: 'stars', role: 'img', 'aria-label': `${count} من 3 درجات` },
+  [1, 2, 3].map((i) => el('span', { class: i <= count ? 'on' : '', 'aria-hidden': 'true' }, '★')));
+
 function sceneItem(s: Scene): HTMLElement {
   const won = store.state.scenes[s.id]?.won;
   return el('a', { class: 'scene-item' + (won ? ' won' : ''), href: `#scene-${s.id}` },
     el('span', { class: `badge ${s.level}` }, s.level),
     el('span', { class: 'grow' }, el('b', {}, s.title), el('span', { class: 'sub' }, s.story)),
-    won ? el('span', { class: 'chip ok' }, icon('check'), 'ربحتها') : icon('next'));
+    won ? stars(store.state.scenes[s.id]!.stars) : icon('next'));
 }
 
 export const replayView: View = (host) => {
@@ -87,13 +95,36 @@ export const sceneView: View = (host, id) => {
     const more = el('div', { class: 'row', hidden: canSpeak },
       canSpeak ? btn('أبطأ', () => { void say(s!.line[0], 'slow'); }, { icon: 'slow' }) : null,
       canSpeak ? btn('فرجيني الكتابة', () => { text.hidden = false; }, { cls: 'quiet' }) : null,
-      btn('خلينا نفككها', understand, { cls: 'primary', icon: 'next' }));
+      btn('شو كنت بتقول؟', decide, { cls: 'primary', icon: 'next' }));
     set(body, el('span', { class: 'act' }, 'المشهد متل ما صار'),
       el('blockquote', {}, note || s!.story),
       el('p', { class: 'cue' }, canSpeak ? 'اسمعها بنفس السرعة. وين بتضيع منك؟' : 'هاي الجملة اللي سمعتها:'), text, tools, more);
   }
 
-  /* 2) شو كان عم يقول */
+  /* 2) لحظة القرار: كل جواب إله نتيجة */
+  function decide(): void {
+    const rescue = P(REASONS.understand.rescue[0]!);
+    const out = el('div', { 'aria-live': 'polite' });
+    const end = (title: string, text: Child, good: boolean) => {
+      choices.querySelectorAll<HTMLButtonElement>('button').forEach((b) => { b.disabled = true; });
+      set(out, el('div', { class: `outcome ${good ? 'good' : 'bad'}` }, el('b', {}, title), el('p', {}, text)),
+        el('div', { class: 'row' }, btn(good ? 'خلينا نفككها' : 'رجّعني، بدي أفهمها', understand, { cls: 'primary', icon: good ? 'next' : 'replay' })));
+      out.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+    };
+    const choices = el('div', { class: 'options' },
+      el('button', { type: 'button', class: 'option', onclick: () => end('هيك صار:', s!.oops, false) }, de('Ja, ja.')),
+      el('button', { type: 'button', class: 'option', onclick: () => end('هيك صار:', 'صار سكوت طويل. الشخص التاني ما عرف إذا سمعته ولا لأ، فحكى مع غيرك أو أعاد بسرعة أكبر.', false) }, 'بسكت وببتسم'),
+      el('button', {
+        type: 'button', class: 'option', onclick: () => {
+          end('أحسن جواب إذا ما فهمت:', 'الشخص وقّف وأعادها أبطأ. جملة وحدة، ورجع الحديث لإيدك.', true);
+          void say(REASONS.understand.rescue[0]![0], 'normal', 1).then((r) => { if (alive && r === 'played') void say(s!.line[0], 'slow'); });
+        },
+      }, de(rescue[0]), el('span', { class: 'ar' }, rescue[1])));
+    set(body, el('span', { class: 'act' }, 'لحظة القرار'), el('h2', {}, 'سمعتها وما فهمت كلشي. شو بتعمل؟'), choices, out);
+    window.scrollTo({ top: 0 });
+  }
+
+  /* 3) شو كان عم يقول */
   function understand(): void {
     set(body, el('span', { class: 'act' }, 'شو كان عم يقول؟'), de(line[0], 'big'), audio([s!.line[0], s!.line[1]]),
       el('div', { class: 'parts', lang: 'de', dir: 'ltr' }, s!.parts.map((p) => el('button', { type: 'button', class: 'part', onclick: () => { void say(p[0], 'slow'); } }, el('b', {}, p[0]), el('span', { lang: 'ar', dir: 'rtl' }, p[1])))),
@@ -102,7 +133,7 @@ export const sceneView: View = (host, id) => {
       el('div', { class: 'row' }, btn('هلق فهمت. شو كنت بقول؟', answer, { cls: 'primary', icon: 'next' })));
   }
 
-  /* 3) الجواب، وجملة النجاة حسب السبب */
+  /* 4) الجواب، وجملة النجاة حسب السبب */
   function answer(): void {
     const slot = el('div', {});
     const drawReason = () => {
@@ -115,62 +146,121 @@ export const sceneView: View = (host, id) => {
     set(body, el('span', { class: 'act' }, 'شو كنت بتقدر تقول'),
       el('h2', {}, 'أجوبة بتزبط'), s!.replies.map((p) => phraseRow(p, 1)),
       el('h2', {}, 'وإذا رجعت علقت'), slot,
-      el('div', { class: 'row' }, btn('جاهز. رجّعني عالمشهد', battle, { cls: 'primary big', icon: 'replay' })));
+      el('div', { class: 'row' }, btn('حفظتهن. شو ممكن يسألني كمان؟', () => rehearse(0), { cls: 'primary', icon: 'next' })));
     window.scrollTo({ top: 0 });
   }
 
-  /* 4) الإعادة: نفس الموقف وبعده أسئلة قريبة، لحد ما ترد عليهن كلهن */
-  function battle(): void {
+  /* 5) البروفة: كل سؤال ممكن يجي بعدها، مع جوابه. ما منسأل شي ما شافه الطالب. */
+  function rehearse(i: number): void {
+    const r = s!.rounds[i];
+    if (!r) { choose(); return; }
+    const go = btn('عدت الجواب، اللي بعده', () => { store.spoke(); rehearse(i + 1); }, { cls: 'primary', icon: 'next' });
+    set(body, el('span', { class: 'act' }, 'بروفة قبل المشهد'), el('p', { class: 'sub' }, 'هالأسئلة ممكن تجي بعد السؤال الأول. اسمع السؤال، وعيد الجواب بصوت عالي.'),
+      el('span', { class: 'count' }, `${i + 1} من ${s!.rounds.length}`),
+      el('div', { class: 'bubble' }, de(P(r.line)[0], 'line'), el('span', { class: 'ar' }, P(r.line)[1]), el('span', { class: 'bubble-tools' }, audio(r.line))),
+      el('div', { class: 'bubble me' }, de(P(r.reply)[0], 'line'), el('span', { class: 'ar' }, P(r.reply)[1]), el('span', { class: 'bubble-tools' }, audio(r.reply, 1))),
+      el('div', { class: 'row' }, go));
+    window.scrollTo({ top: 0 });
+    void say(r.line[0]).then((x) => { if (alive && go.isConnected && x === 'played') void say(r.reply[0], 'normal', 1); });
+  }
+
+  /* 6) الدرجة: بتنفتح الأصعب لما تربح اللي قبلها */
+  function choose(): void {
+    const best = store.state.scenes[s!.id]?.stars ?? 0;
+    set(body, el('span', { class: 'act' }, 'جاهز؟'), el('h2', {}, 'كيف بدك المشهد؟'),
+      el('div', { class: 'grades' }, GRADES.map((g, i) => el('button', { type: 'button', class: 'option grade', disabled: i > best, onclick: () => battle(i + 1) },
+        el('b', {}, g.name, i > best ? ' ' : null, i > best ? icon('lock') : null), el('span', { class: 'sub' }, i > best ? `بتنفتح لما تربح «${GRADES[i - 1]!.name}»` : g.text)))),
+      best ? el('div', { class: 'row' }, btn('بدّل الأدوار: إنت الشخص التاني', () => swapRoles(0), { icon: 'users' })) : null);
+    window.scrollTo({ top: 0 });
+  }
+
+  /* تسجيلات الطالب: أول محاولة وآخر محاولة. بالذاكرة بس. */
+  let first = '';
+  let last = '';
+  const dropClips = () => { [first, last].forEach((c) => c && URL.revokeObjectURL(c)); first = last = ''; };
+  const keep = (clip: string) => { if (!first) first = clip; else { if (last) URL.revokeObjectURL(last); last = clip; } };
+
+  /* 7) المشهد نفسه: السؤال الأول وبعده أسئلة قريبة، لحد ما ترد عليهن كلهن */
+  function battle(grade: number): void {
     interface Round { line: Phrase; replies: Phrase[]; tries: number; title: string }
+    const street = (p: Phrase): Phrase => (grade === 3 && p[2] ? [p[2], p[1]] : p);
     const queue: Round[] = [
-      { line: s!.line, replies: s!.replies, tries: 0, title: 'المشهد من أول وجديد' },
-      ...shuffle(s!.rounds).map((r) => ({ line: r.line, replies: [r.reply], tries: 0, title: 'وهلق سؤال ما توقعته' })),
-      /* آخر جولة: نفس السؤال متل ما بينقال بالشارع */
-      ...(s!.line[2] ? [{ line: [s!.line[2], s!.line[1]] as Phrase, replies: s!.replies, tries: 0, title: 'نفس السؤال، بس بحكي الشارع' }] : []),
+      { line: street(s!.line), replies: s!.replies, tries: 0, title: 'المشهد من أول وجديد' },
+      ...(grade === 1 ? s!.rounds : shuffle(s!.rounds)).map((r) => ({ line: street(r.line), replies: [r.reply], tries: 0, title: 'والحديث كمّل' })),
     ];
     const total = queue.length;
     let wonRounds = 0;
+    dropClips();
     function round(): void {
       if (!alive) return;
       const r = queue.shift();
-      if (!r) { victory(); return; }
-      const ar = el('p', { class: 'ar', hidden: true }, P(r.line)[1]);
-      const written = el('div', { hidden: canSpeak }, de(P(r.line)[0], 'line'));
+      if (!r) { victory(grade); return; }
+      const open = grade === 1 || !canSpeak;
+      const ar = el('p', { class: 'ar', hidden: grade !== 1 }, P(r.line)[1]);
+      const written = el('div', { hidden: !open }, de(P(r.line)[0], 'line'));
       const talk = el('div', {});
-      set(body, el('span', { class: 'act' }, r.title),
+      set(body, el('span', { class: 'act' }, r.title, ' · ', GRADES[grade - 1]!.name),
         el('div', { class: 'pips', role: 'img', 'aria-label': `ربحت ${wonRounds} من ${total}` }, Array.from({ length: total }, (_, i) => el('i', { class: i < wonRounds ? 'on' : '' }))),
         el('div', { class: 'bubble' }, el('span', { class: 'waves' }, icon('sound'), icon('sound')), written, ar,
           el('span', { class: 'bubble-tools' }, audio([r.line[0], r.line[1]]),
-            btn('ما فهمت', (e) => { written.hidden = false; ar.hidden = false; (e.currentTarget as HTMLElement).remove(); }, { cls: 'quiet small' }))),
+            grade === 2 || (grade === 3 && r.tries) ? btn('ما فهمت', (e) => { written.hidden = false; ar.hidden = false; (e.currentTarget as HTMLElement).remove(); }, { cls: 'quiet small' }) : null)),
         talk);
       const ask = () => {
         if (!alive || !talk.isConnected) return;
         set(talk, speakTask({
-          goal: r.tries ? 'رجعلك نفس السؤال. رد عليه.' : 'رد عليه!', models: r.replies, seconds: 5,
-          decoys: [s!.rounds.find((x) => x.line !== r.line)!.reply[0]],
+          goal: r.tries ? 'رجعلك نفس السؤال. رد عليه.' : 'رد عليه!', models: r.replies, seconds: grade === 3 ? 4 : grade === 2 ? 6 : 8,
+          decoys: [s!.rounds.find((x) => x.reply !== r.replies[0])!.reply[0]], hard: grade === 3 && !r.tries, keep,
           done: (res: SpeakResult) => {
             if (res === 'miss') { r.tries++; queue.splice(Math.min(1, queue.length), 0, r); } else wonRounds++;
             round();
           },
         }));
       };
-      void say(r.line[0], r.tries ? 'normal' : 'fast').then(ask);
+      void say(r.line[0], grade === 3 && !r.tries ? 'fast' : 'normal').then(ask);
     }
     round();
   }
 
-  function victory(): void {
-    store.winScene(s!.id, reason, note);
+  function victory(grade: number): void {
+    store.winScene(s!.id, reason, note, grade);
     draft.story = '';
     draft.reason = null;
     draft.place = '';
-    set(body, el('div', { class: 'arrived' }, el('h2', { class: 'won-title' }, 'المشهد صار إلك'),
+    const more = GRADES[grade];
+    set(body, el('div', { class: 'arrived' }, stars(grade), el('h2', { class: 'won-title' }, 'المشهد صار إلك'),
       el('p', {}, 'المرة الجاية رح تسمع ', de(line[0]), ' وتعرف شو تقول.'),
+      first && last ? el('div', { class: 'compare both' }, el('b', {}, 'اسمع الفرق'), el('span', {}, 'أول مرة:'), el('audio', { controls: true, src: first }), el('span', {}, 'آخر مرة:'), el('audio', { controls: true, src: last }),
+        el('span', { class: 'sub' }, 'التسجيلات بتنمحى لما تطلع من هون.')) : null,
       el('p', { class: 'sub' }, 'منرجّعلك ياه بعد كم يوم لنتأكد إنه ثبت.'),
-      el('div', { class: 'row' }, link('مشهد تاني', '#replay', { cls: 'primary', icon: 'replay' }), link('اليوم', '#today', {}))));
+      el('div', { class: 'row' }, more ? btn(`أصعب: ${more.name}`, () => battle(grade + 1), { cls: 'primary', icon: 'replay' }) : null,
+        btn('بدّل الأدوار', () => swapRoles(0), { icon: 'users' }), link('مشهد تاني', '#replay', { cls: more ? '' : 'primary' }), link('اليوم', '#today', { cls: 'quiet' }))));
+    window.scrollTo({ top: 0 });
+  }
+
+  /* 8) تبديل الأدوار: إنت بتسأل، والتاني بيجاوب. اللي بيقول السؤال بصوته، ما بيخاف منه. */
+  function swapRoles(i: number): void {
+    const all = [{ line: s!.line, reply: s!.replies[0]! }, ...s!.rounds];
+    const r = all[i];
+    if (!r) {
+      set(body, el('div', { class: 'arrived' }, el('h2', { class: 'won-title' }, 'هلق بتعرف المشهد من الطرفين'),
+        el('div', { class: 'row' }, btn('ارجع عالمشهد', choose, { cls: 'primary', icon: 'replay' }), link('مشهد تاني', '#replay', {}))));
+      return;
+    }
+    const talk = el('div', {});
+    set(body, el('span', { class: 'act' }, 'إنت الشخص التاني'), el('span', { class: 'count' }, `${i + 1} من ${all.length}`), talk);
+    set(talk, speakTask({
+      goal: ['اسأله: ', P(r.line)[1]], models: [[r.line[0], r.line[1]]], seconds: 8, decoys: [all[(i + 1) % all.length]!.line[0]],
+      done: () => {
+        const go = btn('كمّل', () => swapRoles(i + 1), { cls: 'primary', icon: 'next' });
+        set(talk, el('div', { class: 'bubble me' }, de(P(r.line)[0], 'line')),
+          el('div', { class: 'bubble' }, de(P(r.reply)[0], 'line'), el('span', { class: 'ar' }, P(r.reply)[1]), el('span', { class: 'bubble-tools' }, audio(r.reply, 1))),
+          el('div', { class: 'row' }, go));
+        void say(r.reply[0], 'normal', 1);
+      },
+    }));
     window.scrollTo({ top: 0 });
   }
 
   relive();
-  return () => { alive = false; };
+  return () => { alive = false; dropClips(); };
 };

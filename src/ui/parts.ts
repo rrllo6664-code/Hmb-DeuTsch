@@ -106,6 +106,10 @@ interface SpeakOpts {
   wrong?: WrongAnswer;
   /** خيارات غلط إضافية لوضع «ما بقدر احكي هلق» */
   decoys?: string[];
+  /** بلا مساعدة ولا اختيارات: لأصعب درجة */
+  hard?: boolean;
+  /** تسجيل الطالب إذا سجّل. اللي بياخده مسؤول يمحيه. */
+  keep?: (clip: string) => void;
   done: (r: SpeakResult) => void;
 }
 
@@ -135,6 +139,7 @@ export function speakTask(o: SpeakOpts): HTMLElement {
     finished = true;
     if (r !== 'miss') store.spoke();
     watch.disconnect();
+    if (clip && o.keep) { o.keep(clip); clip = ''; }
     cleanup();
     stopSpeaking();
     o.done(r);
@@ -166,8 +171,8 @@ export function speakTask(o: SpeakOpts): HTMLElement {
       help.remove();
     }, { cls: 'quiet', icon: 'bulb' });
     set(box, el('p', { class: 'goal' }, o.goal), clock, cue, hint,
-      el('div', { class: 'row' }, reveal, mic, help),
-      o.wrong || o.decoys?.length ? btn('ما بقدر احكي هلق', choose, { cls: 'quiet small' }) : null);
+      el('div', { class: 'row' }, reveal, mic, o.hard ? null : help),
+      !o.hard && (o.wrong || o.decoys?.length) ? btn('ما بقدر احكي هلق', choose, { cls: 'quiet small' }) : null);
 
     async function startRecording(): Promise<void> {
       if (recording) return;

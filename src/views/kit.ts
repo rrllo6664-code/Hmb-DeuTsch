@@ -110,7 +110,13 @@ export const callView: View = (host, id) => {
   let repeats = 0;
   const box = el('div', {});
   const script = () => el('details', { class: 'fold' }, el('summary', {}, 'نص المكالمة'), c.turns.map((t) => el('div', { class: 'exchange' }, phraseRow(t.line), el('div', { class: 'reply' }, phraseRow(t.reply, 1)))));
+  /* قبل المكالمة: الجمل اللي رح يحتاجها، حتى ما ينطلب منه شي ما شافه */
+  function prepare(): void {
+    set(box, el('p', { class: 'sub' }, c!.setup), el('h2', {}, 'جهّز حالك'), el('p', { class: 'sub' }, 'هدول الجمل اللي رح تحتاجها. اسمعها وعيدها، وبعدها رد عالتلفون.'),
+      c!.turns.map((t) => phraseRow(t.reply, 1)), el('div', { class: 'row' }, btn('جاهز، خلّيه يرن', ring, { cls: 'primary big', icon: 'phone' })));
+  }
   function ring(): void {
+    window.scrollTo({ top: 0 });
     set(box, el('div', { class: 'phone ringing' }, el('span', { class: 'who' }, de(c!.who)), el('span', { class: 'sub' }, 'عم يتصل…'),
       el('div', { class: 'row' }, el('button', { type: 'button', class: 'round good', 'aria-label': 'رد', onclick: () => turn(0) }, icon('phone')))), el('p', { class: 'center sub' }, c!.setup));
   }
@@ -135,7 +141,7 @@ export const callView: View = (host, id) => {
       el('div', { class: 'row' }, btn('المكالمة من جديد', () => { repeats = 0; ring(); }, { cls: 'primary' }), link('مكالمة تانية', '#calls', { cls: 'quiet' }))), script());
   }
   host.append(head(c.title, undefined, ['المكالمات', '#calls']), box);
-  ring();
+  prepare();
   return () => { alive = false; };
 };
 

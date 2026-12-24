@@ -80,6 +80,8 @@ export interface Scene {
   level: Level;
   /** قصة قصيرة بلسان الطالب */
   story: string;
+  /** شو بيصير إذا الطالب قال Ja وهو مش فاهم */
+  oops: string;
   /** كلمات عربية وألمانية بتساعد نلاقي المشهد من وصف الطالب */
   tags: string;
   line: Phrase;

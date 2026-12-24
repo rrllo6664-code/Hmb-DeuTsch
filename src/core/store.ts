@@ -17,7 +17,7 @@ export const NEW_PER_DAY = 8;
 
 export interface Card { level: number; due: string }
 export interface ErrorEntry { tag: ErrorTag; wrong: string; right: string; date: string }
-export interface SceneMemo { reason: StuckReason; note: string; won: string }
+export interface SceneMemo { reason: StuckReason; note: string; won: string; /** أصعب درجة ربحها: 1 هادي، 2 عادي، 3 متل الحياة */ stars: number }
 export interface Settings { theme: 'auto' | 'light' | 'dark'; rate: number; recognize: boolean; voice: VoiceId }
 
 export interface State {
@@ -76,7 +76,7 @@ export function sanitize(raw: unknown): State {
   for (const [id, v] of entries(raw.stations)) f.stations[id] = { step: num(raw.version) < VERSION ? 0 : Math.max(0, num(obj(v).step)), done: day(obj(v).done) };
   for (const [id, v] of entries(raw.scenes)) {
     const reason = REASON_KEYS.find((r) => r === obj(v).reason) ?? 'understand';
-    f.scenes[id] = { reason, note: str(obj(v).note, 600), won: day(obj(v).won) };
+    f.scenes[id] = { reason, note: str(obj(v).note, 600), won: day(obj(v).won), stars: day(obj(v).won) ? Math.max(1, Math.min(3, Math.round(num(obj(v).stars, 1)))) : 0 };
   }
   for (const [id, v] of entries(raw.missions)) if (day(v)) f.missions[id] = day(v);
   if (Array.isArray(raw.errors)) {
@@ -215,8 +215,8 @@ export class Store {
     this.state.stations[id] = { step: 0, done: this.state.stations[id]?.done || this.today() };
     this.save();
   }
-  winScene(id: string, reason: StuckReason, note: string): void {
-    this.state.scenes[id] = { reason, note: note.slice(0, 600), won: this.today() };
+  winScene(id: string, reason: StuckReason, note: string, stars = 1): void {
+    this.state.scenes[id] = { reason, note: note.slice(0, 600), won: this.today(), stars: Math.max(stars, this.state.scenes[id]?.stars ?? 0) };
     this.review('s-' + id, true);
   }
 
