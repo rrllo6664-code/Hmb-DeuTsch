@@ -1,4 +1,5 @@
 import { P, say, store, type View } from '../app';
+import { sceneCasts } from '../content/casts';
 import { PLACES, REASONS, scenes } from '../content/scenes';
 import type { Phrase, Scene, StuckReason } from '../content/types';
 import { findScenes } from '../core/find-scene';
@@ -87,8 +88,9 @@ export const sceneView: View = (host, id) => {
   /* مشهد مرسوم: الشخص بيحكي بصوت مناسب إله، وجواب الطالب بصوت غيره */
   const teacher = store.state.settings.voice;
   const castFor = (npc: 'anna' | 'paul') => ({ npc, me: teacher === npc ? (npc === 'anna' ? 'lena' : 'anna') : teacher } as const);
-  const show = s.cast ? createStage(s.cast.set, s.cast.look) : null;
-  if (s.cast) useCast(castFor(s.cast.voice));
+  const cast = sceneCasts[s.id];
+  const show = cast ? createStage(cast) : null;
+  if (cast) useCast(castFor(cast.voice));
   add(host, [head(s.title, undefined, ['أعِد المشهد', '#replay']), show?.el, body]);
   if (show) {
     host.classList.add('acted');
@@ -115,6 +117,15 @@ export const sceneView: View = (host, id) => {
   }
 
   /* 2) لحظة القرار: كل جواب إله نتيجة */
+  /** «Ja, ja» إلها نتيجة بتنشاف قدامك */
+  function react(): void {
+    if (!show || !cast) return;
+    if (cast.act === 'helper') {
+      show.mood('write');
+      show.ink(true);
+      beat(1500, () => { show.colleague(true); show.mood('puzzled'); });
+    } else if (cast.act === 'leave') show.leave(true); else show.mood(cast.act);
+  }
   function decide(): void {
     const rescue = P(REASONS.understand.rescue[0]!);
     const out = el('div', { 'aria-live': 'polite' });
@@ -126,7 +137,7 @@ export const sceneView: View = (host, id) => {
       out.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
     };
     const choices = el('div', { class: 'options' },
-      el('button', { type: 'button', class: 'option', onclick: () => { show?.mood('write'); show?.ink(true); beat(1500, () => { show?.colleague(true); show?.mood('puzzled'); }); end('هيك صار:', s!.oops, false); } }, de('Ja, ja.')),
+      el('button', { type: 'button', class: 'option', onclick: () => { react(); end('هيك صار:', s!.oops, false); } }, de('Ja, ja.')),
       el('button', { type: 'button', class: 'option', onclick: () => { show?.mood('puzzled'); end('هيك صار:', 'صار سكوت طويل. الشخص التاني ما عرف إذا سمعته ولا لأ، فحكى مع غيرك أو أعاد بسرعة أكبر.', false); } }, 'بسكت وببتسم'),
       el('button', {
         type: 'button', class: 'option', onclick: () => {
@@ -141,6 +152,7 @@ export const sceneView: View = (host, id) => {
 
   /* 3) شو كان عم يقول */
   function understand(): void {
+    show?.leave(false);
     show?.colleague(false);
     show?.ink(false);
     show?.mood('idle');
@@ -185,7 +197,7 @@ export const sceneView: View = (host, id) => {
 
   /* 6) الدرجة: بتنفتح الأصعب لما تربح اللي قبلها */
   function choose(): void {
-    if (s!.cast) { useCast(castFor(s!.cast.voice)); show?.swap(s!.cast.look, 'npc'); }
+    if (cast) { useCast(castFor(cast.voice)); show?.swap('npc'); }
     show?.bag(false);
     show?.mood('happy');
     const best = store.state.scenes[s!.id]?.stars ?? 0;
@@ -213,7 +225,7 @@ export const sceneView: View = (host, id) => {
     const total = queue.length;
     let wonRounds = 0;
     dropClips();
-    if (s!.cast) { useCast(castFor(s!.cast.voice)); show?.swap(s!.cast.look, 'npc'); }
+    if (cast) { useCast(castFor(cast.voice)); show?.swap('npc'); }
     show?.bag(false);
     const waiting = grade === 3 ? 'hurry' : 'listen';
     function round(): void {
@@ -251,7 +263,8 @@ export const sceneView: View = (host, id) => {
   }
 
   function victory(grade: number): void {
-    show?.mood('happy');
+    show?.mood('wave');
+    beat(2600, () => show?.mood('happy'));
     show?.bag(true);
     store.winScene(s!.id, reason, note, grade);
     draft.story = '';
@@ -272,8 +285,8 @@ export const sceneView: View = (host, id) => {
   function swapRoles(i: number): void {
     if (show && i === 0) {
       show.bag(false);
-      show.swap('customer', 'me');
-      useCast({ npc: 'anna', me: 'paul' });
+      show.swap('customer');
+      useCast(cast!.voice === 'anna' ? { npc: 'anna', me: 'paul' } : { npc: 'paul', me: 'anna' });
     }
     show?.mood('listen');
     const all = [{ line: s!.line, reply: s!.replies[0]! }, ...s!.rounds];

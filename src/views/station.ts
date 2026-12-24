@@ -3,10 +3,12 @@ import { phrasesOf, station, stationsOf, wordsOf } from '../content';
 import { stationSpoken } from '../content/spoken';
 import { lessonOf } from '../content/teach';
 import type { NpcTurn, Phrase, Rule, Station, Turn, Word, YouTurn } from '../content/types';
-import { canSpeak, fetchClips, stopSpeaking } from '../core/speech';
+import { stationCasts } from '../content/casts';
+import { canSpeak, clipUrl, fetchClips, stopSpeaking, useCast } from '../core/speech';
+import { createStage, type Stage } from '../stage/stage';
 import { pick, shuffle } from '../core/text';
 import { tokens } from '../core/vocab';
-import { add, btn, de, el, iconBtn, link, set, type Child } from '../ui/dom';
+import { add, btn, de, el, iconBtn, link, reducedMotion, set, type Child } from '../ui/dom';
 import { icon } from '../ui/icons';
 import { audio, choiceTask, phraseRow, runner, speakTask, trainTask, trainView, type Step } from '../ui/parts';
 
@@ -123,9 +125,22 @@ const swapStep = (s: Station): Step => (host, next) => {
     el('p', { class: 'sub' }, 'القالب: ', de(D(s.swap.frame[0]).replace(/\{\}\.?/, '…'), 'frame')), box);
 };
 
+/** الشخص اللي بتحكي معه بهالمحطة، مرسوم فوق الحوار */
+function person(s: Station, host: HTMLElement): { show: Stage | null; stop: () => void } {
+  const cast = stationCasts[s.id];
+  if (!cast) return { show: null, stop: () => {} };
+  const teacher = store.state.settings.voice;
+  useCast({ npc: cast.voice, me: teacher === cast.voice ? (cast.voice === 'anna' ? 'lena' : 'anna') : teacher });
+  const show = createStage(cast);
+  host.classList.add('acted');
+  show.prepare(s.dialog.flatMap((t) => (t.kind === 'surprise' ? t.branches.flat() : [t])).flatMap((t) => (t.kind === 'npc' ? [t.line[0], t.line[2] ?? ''] : [])).flatMap((x) => (x && clipUrl(D(x))) || []));
+  return { show, stop: () => { show.stop(); useCast(null); host.classList.remove('acted'); } };
+}
+
 /* ---------- 5) اسمع الموقف كامل: كل كلماته صارت معروفة ---------- */
 const listenStep = (s: Station): Step => (host, next) => {
   let alive = true;
+  const { show, stop } = person(s, host);
   let shown = !canSpeak;
   const lines = s.dialog.flatMap((t): { p: Phrase; me: boolean }[] =>
     t.kind === 'npc' ? [{ p: t.line, me: false }]
@@ -147,6 +162,7 @@ const listenStep = (s: Station): Step => (host, next) => {
     set(actions, btn('وقّف', () => { round++; stopSpeaking(); draw(); actionsRow(true); }, { cls: 'quiet', icon: 'stop' }));
     for (let i = 0; i < lines.length; i++) {
       draw(i);
+      if (lines[i]!.me) show?.mood('listen');
       const r = await say(lines[i]!.p[0], 'normal', lines[i]!.me ? 1 : 0);
       if (!alive || mine !== round) return;
       if (r === 'silent') { shown = true; break; }
@@ -163,8 +179,8 @@ const listenStep = (s: Station): Step => (host, next) => {
   draw();
   actionsRow(!canSpeak);
   host.append(el('h2', {}, 'اسمع أول، بلا ما تقرا'),
-    el('p', { class: 'sub' }, A(s.scene), ' ', canSpeak ? 'صرت بتعرف كلمات دورك. اسمع كيف بيمشي الحديث، وبعدها بيجي دورك.' : 'متصفحك ما بيدعم النطق، فاقرا الحوار.'), chat, actions);
-  return () => { alive = false; };
+    el('p', { class: 'sub' }, A(s.scene), ' ', canSpeak ? 'صرت بتعرف كلمات دورك. اسمع كيف بيمشي الحديث، وبعدها بيجي دورك.' : 'متصفحك ما بيدعم النطق، فاقرا الحوار.'), show?.el ?? '', chat, actions);
+  return () => { alive = false; stop(); };
 };
 
 /* ---------- 6) الحوار مع مفاجأة ---------- */
@@ -178,11 +194,15 @@ const dialogStep = (s: Station): Step => (host, next) => {
   const box = el('div', {});
   let i = 0;
   let alive = true;
+  let again: void | (() => void);
+  const { show, stop } = person(s, host);
+  const leave = () => { alive = false; stop(); again?.(); };
   function step(): void {
     if (!alive) return;
     const t = turns[i];
     if (!t) {
-      set(box, el('div', { class: 'row' }, btn('عيد الحوار (ممكن تطلع مفاجأة غيرها)', () => { set(host); dialogStep(s)(host, next); }, { icon: 'replay' }), btn('كمّل', next, { cls: 'primary', icon: 'next' })));
+      show?.mood('wave');
+      set(box, el('div', { class: 'row' }, btn('عيد الحوار (ممكن تطلع مفاجأة غيرها)', () => { leave(); set(host); again = dialogStep(s)(host, next); }, { icon: 'replay' }), btn('كمّل', next, { cls: 'primary', icon: 'next' })));
       return;
     }
     if (t.kind === 'npc') {
@@ -195,20 +215,23 @@ const dialogStep = (s: Station): Step => (host, next) => {
       void say(t.line[2] ?? t.line[0], 'normal').then(step);
       return;
     }
+    show?.mood('listen');
     set(box, speakTask({
       goal: A(t.goal), models: t.ok, wrong: t.no, seconds: 6, decoys: [pick(s.phrases)[0]],
-      done: () => {
+      done: (r) => {
         const p = P(t.ok[0]!);
         chat.append(el('div', { class: 'bubble me' }, de(p[0], 'line'), el('span', { class: 'ar' }, p[1])));
         i++;
-        step();
+        show?.mood(r === 'miss' ? 'puzzled' : 'happy');
+        set(box);
+        if (show && !reducedMotion()) window.setTimeout(step, 700); else step();
       },
     }));
-    box.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+    box.scrollIntoView({ block: show ? 'end' : 'nearest', behavior: 'smooth' });
   }
-  host.append(el('h2', {}, 'هلق دورك تحكي'), el('p', { class: 'sub' }, A(s.scene)), chat, box);
+  host.append(el('h2', {}, 'هلق دورك تحكي'), el('p', { class: 'sub' }, A(s.scene)), show?.el ?? '', chat, box);
   step();
-  return () => { alive = false; };
+  return leave;
 };
 
 /* ---------- 4) القطار، وبعده القاعدة بسطر ---------- */

@@ -1,7 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import ids from '../src/content/audio-ids.json';
+import { sceneCasts, stationCasts } from '../src/content/casts';
+import { stations } from '../src/content';
+import type { Turn } from '../src/content/types';
+import { LOOKS } from '../src/stage/actor';
+import { SETS } from '../src/stage/sets';
 import { scenes } from '../src/content/scenes';
-import { clipName } from '../src/core/clips';
 import { clipUrl, useCast } from '../src/core/speech';
 import { shape } from '../src/stage/envelope';
 
@@ -17,13 +20,29 @@ describe('المشهد المرسوم', () => {
     expect(s.hiss[10]!).toBeGreaterThan(0.9);
     expect(s.open[10]!).toBeLessThan(0.5);
   });
-  it('كل شخصية إلها مقاطع بصوتها، وصوت الطالب غيره', () => {
-    for (const s of scenes.filter((x) => x.cast)) {
-      const npc = s.cast!.voice;
-      useCast({ npc, me: npc === 'anna' ? 'lena' : 'anna' });
-      for (const l of [s.line, ...s.rounds.map((r) => r.line)]) { expect(ids.other).toContain(clipName(l[0])); expect(clipUrl(l[0])).toContain(`/${npc}/`); }
-      for (const r of s.rounds) expect(clipUrl(r.reply[0])).not.toContain(`/${npc}/`);
-      useCast(null);
+  const lines = (d: Turn[]) => d.flatMap((t) => (t.kind === 'surprise' ? t.branches.flat() : [t])).flatMap((t) => (t.kind === 'npc' ? [t.line[0], t.line[2] ?? t.line[0]] : []));
+  it('كل مشهد وكل محطة إلها شخصية ومكان، وصوت الشخصية من جنسها', () => {
+    expect(Object.keys(sceneCasts).sort()).toEqual(scenes.map((s) => s.id).sort());
+    expect(Object.keys(stationCasts).sort()).toEqual(stations.map((s) => s.id).sort());
+    for (const c of [...Object.values(sceneCasts), ...Object.values(stationCasts)]) {
+      expect(SETS[c.set]).toBeTruthy();
+      expect(LOOKS[c.look].lash > 2, c.look).toBe(c.voice === 'anna');
     }
+  });
+  it('كلام الشخصية إله مقطع بصوتها، وجواب الطالب بصوت غيره', () => {
+    for (const s of scenes) {
+      const npc = sceneCasts[s.id]!.voice;
+      useCast({ npc, me: npc === 'anna' ? 'lena' : 'anna' });
+      for (const l of [s.line, ...s.rounds.map((r) => r.line)]) expect(clipUrl(l[0]), l[0]).toContain(`/${npc}/`);
+      for (const r of s.rounds) expect(clipUrl(r.reply[0]), r.reply[0]).not.toContain(`/${npc}/`);
+    }
+    const wrong: string[] = [];
+    for (const s of stations) {
+      const npc = stationCasts[s.id]!.voice;
+      useCast({ npc, me: npc === 'anna' ? 'lena' : 'anna' });
+      for (const l of lines(s.dialog)) if (!l.includes('{') && !clipUrl(l)?.includes(`/${npc}/`)) wrong.push(`${s.id}: ${l}`);
+    }
+    useCast(null);
+    expect(wrong).toEqual([]);
   });
 });

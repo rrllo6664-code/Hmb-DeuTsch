@@ -1,8 +1,9 @@
 import { clipNow } from '../core/speech';
 import { reducedMotion } from '../ui/dom';
-import { Actor, LOOKS, type LookId, type Mood } from './actor';
+import { icon } from '../ui/icons';
+import { Actor, LOOKS, type Hold, type LookId, type Mood } from './actor';
 import { envelopeNow, loadEnvelope } from './envelope';
-import { SETS, type SetId } from './sets';
+import { SETS, type SetArt, type SetId } from './sets';
 
 const NS = 'http://www.w3.org/2000/svg';
 
@@ -15,31 +16,40 @@ export interface Stage {
   colleague(on: boolean): void;
   bag(on: boolean): void;
   ink(on: boolean): void;
-  /** مين واقف قدامك: البيّاعة، ولا (بتبديل الأدوار) الزبون */
-  swap(to: LookId, voice: 'npc' | 'me'): void;
+  /** بيمشي وبيطلع من المشهد، أو بيرجع */
+  leave(on: boolean): void;
+  /** مين واقف قدامك: الشخص الأصلي، ولا (بتبديل الأدوار) الزبون */
+  swap(to: 'npc' | 'customer'): void;
   /** بيحضّر شكل الصوت قبل ما ينحكى */
   prepare(urls: string[]): void;
   stop(): void;
 }
 
-export function createStage(set: SetId, look: LookId): Stage {
+/** مين وين: الديكور والشخص، وصوته، وشو ماسك */
+export interface Cast { set: SetId; look: LookId; voice: 'anna' | 'paul'; hold?: Hold; /** عالتلفون: هو بمكان وإنت بمكان */ call?: true; /** مزاجه وهو ناطر */ mood?: 'angry' }
+
+export function createStage(cast: Cast): Stage {
+  const { set, look } = cast;
   const calm = reducedMotion();
-  const art = SETS[set];
+  const art: SetArt = SETS[set];
   const svg = document.createElementNS(NS, 'svg');
   svg.setAttribute('viewBox', '0 0 400 300');
   svg.setAttribute('preserveAspectRatio', 'xMidYMax meet');
   svg.setAttribute('role', 'img');
   svg.setAttribute('aria-label', art.name);
-  svg.innerHTML = `${art.back}<g data-l="people"></g>${art.front}<g data-l="props">${art.props}</g><g data-l="arms"></g>`;
+  svg.innerHTML = `${art.back}<g data-l="people"></g>${art.front}<g data-l="props">${art.props ?? ''}</g><g data-l="arms"></g>`;
   const layer = (n: string) => svg.querySelector<SVGGElement>(`[data-l=${n}]`)!;
-  const prop = (n: string) => svg.querySelector<SVGElement>(`[data-prop=${n}]`)!;
+  const prop = (n: string) => svg.querySelector<SVGElement>(`[data-prop=${n}]`);
   const el = document.createElement('div');
   el.className = 'theatre';
   el.append(svg);
+  if (cast.call) { const c = document.createElement('span'); c.className = 'on-call'; c.append(icon('phone'), 'عالتلفون'); el.append(c); }
 
-  let main = new Actor(LOOKS[look], 200, calm);
+  const cue = (m: Mood): Mood => (cast.mood && speaker === 'npc' && ['idle', 'listen', 'hurry', 'puzzled'].includes(m) ? cast.mood : m);
+  let main = new Actor(LOOKS[look], 200, calm, !art.counter, cast.hold ?? null);
   let helper: Actor | null = null;
   let speaker: 'npc' | 'me' = 'npc';
+  main.set(cue('idle'));
   const mount = () => {
     layer('people').replaceChildren(...(helper ? [helper.el] : []), main.el);
     layer('arms').replaceChildren(...(helper ? [helper.arms] : []), main.arms);
@@ -48,8 +58,8 @@ export function createStage(set: SetId, look: LookId): Stage {
 
   const place = { bag: { x: 520, goal: 520 }, helperGone: false };
   const draw = () => {
-    prop('paper').setAttribute('transform', `translate(${(main.x + 2).toFixed(1)} 274)`);
-    prop('bag').setAttribute('transform', `translate(${place.bag.x.toFixed(1)} 272)`);
+    prop('paper')?.setAttribute('transform', `translate(${(main.x + 2).toFixed(1)} 274)`);
+    prop('bag')?.setAttribute('transform', `translate(${place.bag.x.toFixed(1)} 272)`);
   };
 
   let raf = 0;
@@ -86,10 +96,11 @@ export function createStage(set: SetId, look: LookId): Stage {
 
   return {
     el,
-    mood: (m) => main.set(m),
+    mood: (m) => main.set(cue(m)),
     flash: (m, s) => main.flash(m, s),
+    leave: (on) => { main.set(on ? 'hurry' : cue('idle')); main.walk(on ? -160 : 200); },
     colleague(on) {
-      if (on && !helper) { helper = new Actor(LOOKS.colleague, 510, calm); mount(); }
+      if (on && !helper) { helper = new Actor(LOOKS.colleague, 510, calm, !art.counter); mount(); }
       place.helperGone = !on;
       helper?.walk(on ? 302 : 520);
       helper?.set(on ? 'read' : 'idle');
@@ -97,7 +108,13 @@ export function createStage(set: SetId, look: LookId): Stage {
     },
     bag: (on) => { place.bag.goal = on ? 86 : 520; },
     ink: (on) => { inkGoal = on ? 1 : 0; },
-    swap(to, voice) { main = new Actor(LOOKS[to], 200, calm); speaker = voice; mount(); },
+    swap(to) {
+      const me = to === 'customer';
+      if (me === (speaker === 'me')) { main.walk(200); return; }
+      speaker = me ? 'me' : 'npc';
+      main = me ? new Actor(LOOKS[cast.voice === 'anna' ? 'customer' : 'customerF'], 200, calm, !art.counter, cast.call ? 'phone' : null) : new Actor(LOOKS[look], 200, calm, !art.counter, cast.hold ?? null);
+      mount();
+    },
     prepare: (urls) => { for (const u of urls) void loadEnvelope(u); },
     stop: () => cancelAnimationFrame(raf),
   };

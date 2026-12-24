@@ -493,7 +493,7 @@ export const a1: Station[] = [
     dialog: [
       n('Na, was machst du am Wochenende?', 'شو، شو عامل بنهاية الأسبوع؟', 'Na, was machste am Wochenende?'),
       y('لسا ما بتعرف، وارجع اسأله', [['Ich weiß noch nicht. Und du?', 'لسا ما بعرف. وإنت؟'], ['Noch nichts. Und du?', 'لسا ولا شي. وإنت؟']], ['Ich kenne nicht.', 'kennen لشخص أو مكان. لمعلومة: Ich weiß nicht.', 'sense']),
-      n('Wollen wir ins Kino gehen?', 'منروح عالسينما؟', 'Lust auf Kino?'),
+      n('Wollen wir ins Kino?', 'منروح عالسينما؟', 'Lust auf Kino?'),
       y('وافق واسأل إيمت', [['Ja, gern! Wann?', 'إي بحب! إيمت؟'], ['Gute Idee! Wann denn?', 'فكرة حلوة! إيمت؟']], ['Ja, bitte.', 'Ja, bitte إذا حدا عم يقدّملك شي. لدعوة: Ja, gern!', 'sense']),
       s(
         [n('Samstag um acht?', 'السبت عالتمانية؟'), y('ما بتقدر السبت، اقترح الأحد', [['Samstag kann ich nicht. Geht auch Sonntag?', 'السبت ما بقدر. بيمشي الأحد؟']], ['Samstag ich kann nicht.', 'Samstag بالعربة الأولى، فالفعل ثاني: Samstag kann ich nicht.', 'verb2'])],

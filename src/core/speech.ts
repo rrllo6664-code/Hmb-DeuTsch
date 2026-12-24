@@ -26,7 +26,8 @@ export function clipUrl(text: string, as?: VoiceId): string | null {
 export interface PiecePlan { url: string | null; say: string }
 /** sample: نفس الجملة بالمثال الافتراضي، منعرف منها مين اللي عم يحكي */
 export function planPieces(pieces: { key: string; say: string }[], sample: string): PiecePlan[] {
-  const who = otherClips.has(clipName(sample)) ? otherVoice(teacher) : teacher;
+  const me = cast?.me ?? teacher;
+  const who = otherClips.has(clipName(sample)) ? cast?.npc ?? otherVoice(me) : me;
   return pieces.map(({ key, say }) => {
     const id = key && clipName(key);
     return { say, url: id && pieceIds.has(id) ? `audio/${who}/${id}.mp3` : null };

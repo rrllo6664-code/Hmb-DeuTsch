@@ -31,7 +31,7 @@ export const REASONS: Record<StuckReason, { name: string; advice: string; rescue
 
 export const scenes: Scene[] = [
   {
-    id: 'pharmacy-other-meds', cast: { set: 'pharmacy', look: 'pharmacist', voice: 'anna' }, place: 'health', level: 'A1', title: 'سألتني الصيدلانية شي وقلت Ja',
+    id: 'pharmacy-other-meds', place: 'health', level: 'A1', title: 'سألتني الصيدلانية شي وقلت Ja',
     story: 'كنت بالصيدلية وعطيتها الوصفة. سألتني شي ما فهمته، فقلت Ja وطلعت.',
     oops: 'كتبت عندها إنك عم تاخد أدوية تانية، ونادت الصيدلي ليراجع الوصفة. وإنت واقف ومش عارف ليش.',
     tags: 'صيدلية دوا وصفة أدوية medikamente rezept apotheke andere noch nehmen تانية',
@@ -89,7 +89,7 @@ export const scenes: Scene[] = [
   {
     id: 'missing-word', place: 'shop', level: 'A2', title: 'بدي غرض وما بعرف اسمه',
     story: 'رحت على محل أدوات بدي المفتاح اللي بيفك البراغي، وما عرفت شو اسمه بالألماني.',
-    oops: 'سألتك «شو عم تدوّر؟» وقلتلها «إي». ابتسمت وراحت تساعد زبون تاني.',
+    oops: 'سألك «شو عم تدوّر؟» وقلتله «إي». ابتسم وراح يساعد زبون تاني.',
     tags: 'محل أدوات برغي مفك كلمة نسيت اسم werkzeug schraubenzieher baumarkt',
     line: ['Was genau suchen Sie denn?', 'شو عم تدوّر بالضبط؟', 'Was soll’s denn sein?'],
     parts: [['Was genau', 'شو بالضبط'], ['suchen Sie', 'عم تدوّر'], ['denn?', '(بتخلي السؤال ألطف)']], key: 'suchen',
@@ -215,7 +215,7 @@ export const scenes: Scene[] = [
   {
     id: 'work-break', place: 'work', level: 'A2', title: 'الاستراحة والكل عم يحكي',
     story: 'بالاستراحة الزملا عم يحكوا ويضحكوا. حدا سألني شي، فابتسمت وطلعت بالموبايل.',
-    oops: 'قال: حلو! وشو رح تعمل؟ والكل صار يطلع فيك وناطر.',
+    oops: 'قالت: حلو! وشو رح تعمل؟ والكل صار يطلع فيك وناطر.',
     tags: 'استراحة زملا يحكوا يضحكوا pause kollegen smalltalk wochenende قهوة ابتسمت',
     line: ['Und bei dir? Hast du am Wochenende was Schönes vor?', 'وإنت؟ عندك شي حلو بنهاية الأسبوع؟', 'Und du? Was Schönes vor am Wochenende?'],
     parts: [['Und bei dir?', 'وإنت؟'], ['Hast du … vor?', 'مخطط لـ…؟'], ['was Schönes', 'شي حلو']], key: 'was … vor',
@@ -229,7 +229,7 @@ export const scenes: Scene[] = [
   {
     id: 'work-meeting', place: 'work', level: 'B1', title: 'سألوني رأيي بالاجتماع',
     story: 'بالاجتماع سألوني شو رأيي قدام الكل. كان عندي رأي، بس قلت «إي، منيح».',
-    oops: 'سألك شو رأيك وقلت «إي». المدير كمّل، ورأيك المنيح ضل معك.',
+    oops: 'سألتك شو رأيك وقلت «إي». المديرة كمّلت، ورأيك المنيح ضل معك.',
     tags: 'اجتماع رأي قدام الكل meeting meinung besprechung منيح سألوني',
     line: ['Wie siehst du das? Du hast dazu noch gar nichts gesagt.', 'إنت شو رأيك؟ ما حكيت شي عن الموضوع لهلق.', 'Und du, was meinst du?'],
     parts: [['Wie siehst du das?', 'كيف شايفها إنت؟'], ['Du hast dazu', 'إنت عن هالموضوع'], ['noch gar nichts gesagt.', 'لسا ما قلت شي أبدًا']], key: 'Wie siehst du das',

@@ -36,6 +36,7 @@ npm run dev
 
 - `a1.ts`، `a2.ts`، `b1.ts`، `b2.ts`: المحطات
 - `scenes.ts`: مشاهد «أعِد المشهد»
+- `casts.ts`: مين بيحكي معك بكل مشهد ومحطة، ووين. الشخصيات بـ `src/stage/actor.ts` والأماكن بـ `src/stage/sets.ts` (رسم SVG بالكود، بلا ملفات صور)، وحركة التم من الصوت نفسه بـ `envelope.ts`
 - `appointments.ts`: المواعيد
 - `extras.ts`: المكالمات، النطق، الحروف، تحديد المستوى
 - `slang.ts`: العامية
