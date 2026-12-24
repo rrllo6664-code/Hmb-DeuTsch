@@ -31,7 +31,7 @@ export const REASONS: Record<StuckReason, { name: string; advice: string; rescue
 
 export const scenes: Scene[] = [
   {
-    id: 'pharmacy-other-meds', place: 'health', level: 'A1', title: 'سألتني الصيدلانية شي وقلت Ja',
+    id: 'pharmacy-other-meds', cast: { set: 'pharmacy', look: 'pharmacist', voice: 'anna' }, place: 'health', level: 'A1', title: 'سألتني الصيدلانية شي وقلت Ja',
     story: 'كنت بالصيدلية وعطيتها الوصفة. سألتني شي ما فهمته، فقلت Ja وطلعت.',
     oops: 'كتبت عندها إنك عم تاخد أدوية تانية، ونادت الصيدلي ليراجع الوصفة. وإنت واقف ومش عارف ليش.',
     tags: 'صيدلية دوا وصفة أدوية medikamente rezept apotheke andere noch nehmen تانية',

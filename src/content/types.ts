@@ -75,6 +75,8 @@ export interface Word {
 export type StuckReason = 'understand' | 'word' | 'freeze' | 'english';
 export interface Scene {
   id: string;
+  /** مشهد مرسوم: الديكور، والشخص اللي بيحكي معك */
+  cast?: { set: 'pharmacy'; look: 'pharmacist'; voice: 'anna' | 'paul' };
   place: string;
   title: string;
   level: Level;

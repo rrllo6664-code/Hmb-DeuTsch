@@ -12,10 +12,14 @@ const otherClips = new Set<string>(clipIds.other);
 const pieceIds = new Set<string>(clipIds.pieces);
 let teacher: VoiceId = 'anna';
 export const useVoice = (v: VoiceId): void => { teacher = v; };
+/** مشهد إله شخصيات: كل واحد بصوته، مهما كان المعلّم المختار */
+let cast: { npc: 'anna' | 'paul'; me: VoiceId } | null = null;
+export const useCast = (c: typeof cast): void => { cast = c; };
 /** المقطع بصوت المعلّم المختار، وكلام الشخص التاني بالصوت التاني */
-export function clipUrl(text: string, as: VoiceId = teacher): string | null {
+export function clipUrl(text: string, as?: VoiceId): string | null {
   const id = clipName(text);
-  const who = otherClips.has(id) ? otherVoice(as) : mainClips.has(id) ? as : null;
+  const me = as ?? cast?.me ?? teacher;
+  const who = otherClips.has(id) ? (as ? otherVoice(as) : cast?.npc ?? otherVoice(me)) : mainClips.has(id) ? me : null;
   return who && `audio/${who}/${id}.mp3`;
 }
 /** جملة مقطّعة: كل قطعة إلها مقطع، أو null إذا لازم يقولها صوت الجهاز */
@@ -102,7 +106,12 @@ if (player) {
   window.addEventListener('click', unlock, { once: true, capture: true });
 }
 
-function playClip(url: string, rate: number): Promise<SpeakOutcome> {
+/** شو عم ينحكى بهاللحظة: لتحريك تم الشخصية. question: الجملة سؤال. */
+export interface ClipNow { url: string; npc: boolean; question: boolean; time: number; length: number }
+let onAir: { url: string; npc: boolean; question: boolean } | null = null;
+export const clipNow = (): ClipNow | null => (onAir && player && !player.paused ? { ...onAir, time: player.currentTime, length: player.duration || 0 } : null);
+
+function playClip(url: string, rate: number, text = ''): Promise<SpeakOutcome> {
   const a = player!;
   return new Promise((resolve) => {
     let finished = false;
@@ -111,6 +120,7 @@ function playClip(url: string, rate: number): Promise<SpeakOutcome> {
       finished = true;
       window.clearTimeout(cap);
       a.onended = a.onerror = a.onplaying = null;
+      onAir = null;
       if (endClip === stop) endClip = null;
       resolve(r);
     };
@@ -119,7 +129,7 @@ function playClip(url: string, rate: number): Promise<SpeakOutcome> {
     endClip = stop;
     a.onended = () => finish('played');
     a.onerror = () => finish('silent');
-    a.onplaying = () => { window.clearTimeout(cap); cap = window.setTimeout(() => finish('played'), ((a.duration || 60) / rate) * 1000 + 3000); };
+    a.onplaying = () => { onAir = { url, npc: otherClips.has(clipName(text)), question: text.trim().endsWith('?') }; window.clearTimeout(cap); cap = window.setTimeout(() => finish('played'), ((a.duration || 60) / rate) * 1000 + 3000); };
     a.src = url;
     a.preservesPitch = true;
     a.defaultPlaybackRate = rate;
@@ -137,7 +147,7 @@ export async function speak(text: string, opts: SpeakOptions = {}): Promise<Spea
   const rate = opts.rate ?? 0.9;
   const url = canPlay ? clipUrl(text, opts.as) : null;
   if (url) {
-    const r = await playClip(url, rate);
+    const r = await playClip(url, rate, text);
     if (r !== 'silent' || run !== current) return run === current ? r : 'stopped';
   }
   if (canPlay && opts.pieces?.some((x) => x.url)) {

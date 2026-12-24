@@ -2,10 +2,11 @@ import { P, say, store, type View } from '../app';
 import { PLACES, REASONS, scenes } from '../content/scenes';
 import type { Phrase, Scene, StuckReason } from '../content/types';
 import { findScenes } from '../core/find-scene';
-import { canSpeak } from '../core/speech';
+import { canSpeak, clipUrl, useCast } from '../core/speech';
+import { createStage } from '../stage/stage';
 import { LEVELS } from '../content/types';
 import { shuffle } from '../core/text';
-import { add, btn, de, el, link, set, type Child } from '../ui/dom';
+import { add, btn, de, el, link, reducedMotion, set, type Child } from '../ui/dom';
 import { icon } from '../ui/icons';
 import { audio, head, phraseRow, speakTask, type SpeakResult } from '../ui/parts';
 
@@ -83,10 +84,22 @@ export const sceneView: View = (host, id) => {
   const note = draft.story || store.state.scenes[s.id]?.note || '';
   const line = P(s.line);
   const body = el('div', { class: 'scene' });
-  add(host, [head(s.title, undefined, ['أعِد المشهد', '#replay']), body]);
+  /* مشهد مرسوم: الشخص بيحكي بصوت مناسب إله، وجواب الطالب بصوت غيره */
+  const teacher = store.state.settings.voice;
+  const castFor = (npc: 'anna' | 'paul') => ({ npc, me: teacher === npc ? (npc === 'anna' ? 'lena' : 'anna') : teacher } as const);
+  const show = s.cast ? createStage(s.cast.set, s.cast.look) : null;
+  if (s.cast) useCast(castFor(s.cast.voice));
+  add(host, [head(s.title, undefined, ['أعِد المشهد', '#replay']), show?.el, body]);
+  if (show) {
+    host.classList.add('acted');
+    show.prepare([s.line, ...s.rounds.map((r) => r.line)].flatMap((p) => [p[0], p[2]]).flatMap((t) => (t && clipUrl(t)) || []));
+  }
+  /** لحظة لتبيّن ردة فعل الشخص قبل ما يكمّل الحديث */
+  const beat = (ms: number, then: () => void) => { if (show && !reducedMotion()) window.setTimeout(() => { if (alive) then(); }, ms); else then(); };
 
   /* 1) المشهد متل ما صار: صوت سريع بلا كتابة */
   function relive(): void {
+    show?.mood('idle');
     const text = el('div', { hidden: canSpeak }, de(line[0], 'big'));
     const tools = el('div', { class: 'row' });
     const fast = () => { void say(s!.line[0], 'fast'); };
@@ -105,6 +118,7 @@ export const sceneView: View = (host, id) => {
   function decide(): void {
     const rescue = P(REASONS.understand.rescue[0]!);
     const out = el('div', { 'aria-live': 'polite' });
+    show?.mood('listen');
     const end = (title: string, text: Child, good: boolean) => {
       choices.querySelectorAll<HTMLButtonElement>('button').forEach((b) => { b.disabled = true; });
       set(out, el('div', { class: `outcome ${good ? 'good' : 'bad'}` }, el('b', {}, title), el('p', {}, text)),
@@ -112,10 +126,11 @@ export const sceneView: View = (host, id) => {
       out.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
     };
     const choices = el('div', { class: 'options' },
-      el('button', { type: 'button', class: 'option', onclick: () => end('هيك صار:', s!.oops, false) }, de('Ja, ja.')),
-      el('button', { type: 'button', class: 'option', onclick: () => end('هيك صار:', 'صار سكوت طويل. الشخص التاني ما عرف إذا سمعته ولا لأ، فحكى مع غيرك أو أعاد بسرعة أكبر.', false) }, 'بسكت وببتسم'),
+      el('button', { type: 'button', class: 'option', onclick: () => { show?.mood('write'); show?.ink(true); beat(1500, () => { show?.colleague(true); show?.mood('puzzled'); }); end('هيك صار:', s!.oops, false); } }, de('Ja, ja.')),
+      el('button', { type: 'button', class: 'option', onclick: () => { show?.mood('puzzled'); end('هيك صار:', 'صار سكوت طويل. الشخص التاني ما عرف إذا سمعته ولا لأ، فحكى مع غيرك أو أعاد بسرعة أكبر.', false); } }, 'بسكت وببتسم'),
       el('button', {
         type: 'button', class: 'option', onclick: () => {
+          show?.mood('happy');
           end('أحسن جواب إذا ما فهمت:', 'الشخص وقّف وأعادها أبطأ. جملة وحدة، ورجع الحديث لإيدك.', true);
           void say(REASONS.understand.rescue[0]![0], 'normal', 1).then((r) => { if (alive && r === 'played') void say(s!.line[0], 'slow'); });
         },
@@ -126,6 +141,9 @@ export const sceneView: View = (host, id) => {
 
   /* 3) شو كان عم يقول */
   function understand(): void {
+    show?.colleague(false);
+    show?.ink(false);
+    show?.mood('idle');
     set(body, el('span', { class: 'act' }, 'شو كان عم يقول؟'), de(line[0], 'big'), audio([s!.line[0], s!.line[1]]),
       el('div', { class: 'parts', lang: 'de', dir: 'ltr' }, s!.parts.map((p) => el('button', { type: 'button', class: 'part', onclick: () => { void say(p[0], 'slow'); } }, el('b', {}, p[0]), el('span', { lang: 'ar', dir: 'rtl' }, p[1])))),
       el('p', { class: 'key' }, 'ما بدك تلقط كل الكلمات. هاي بتكفي: ', de(s!.key)),
@@ -152,6 +170,7 @@ export const sceneView: View = (host, id) => {
 
   /* 5) البروفة: كل سؤال ممكن يجي بعدها، مع جوابه. ما منسأل شي ما شافه الطالب. */
   function rehearse(i: number): void {
+    show?.mood('listen');
     const r = s!.rounds[i];
     if (!r) { choose(); return; }
     const go = btn('عدت الجواب، اللي بعده', () => { store.spoke(); rehearse(i + 1); }, { cls: 'primary', icon: 'next' });
@@ -166,6 +185,9 @@ export const sceneView: View = (host, id) => {
 
   /* 6) الدرجة: بتنفتح الأصعب لما تربح اللي قبلها */
   function choose(): void {
+    if (s!.cast) { useCast(castFor(s!.cast.voice)); show?.swap(s!.cast.look, 'npc'); }
+    show?.bag(false);
+    show?.mood('happy');
     const best = store.state.scenes[s!.id]?.stars ?? 0;
     set(body, el('span', { class: 'act' }, 'جاهز؟'), el('h2', {}, 'كيف بدك المشهد؟'),
       el('div', { class: 'grades' }, GRADES.map((g, i) => el('button', { type: 'button', class: 'option grade', disabled: i > best, onclick: () => battle(i + 1) },
@@ -191,6 +213,9 @@ export const sceneView: View = (host, id) => {
     const total = queue.length;
     let wonRounds = 0;
     dropClips();
+    if (s!.cast) { useCast(castFor(s!.cast.voice)); show?.swap(s!.cast.look, 'npc'); }
+    show?.bag(false);
+    const waiting = grade === 3 ? 'hurry' : 'listen';
     function round(): void {
       if (!alive) return;
       const r = queue.shift();
@@ -207,14 +232,18 @@ export const sceneView: View = (host, id) => {
         talk);
       const ask = () => {
         if (!alive || !talk.isConnected) return;
+        show?.mood(waiting);
         set(talk, speakTask({
           goal: r.tries ? 'رجعلك نفس السؤال. رد عليه.' : 'رد عليه!', models: r.replies, seconds: grade === 3 ? 4 : grade === 2 ? 6 : 8,
           decoys: [s!.rounds.find((x) => x.reply !== r.replies[0])!.reply[0]], hard: grade === 3 && !r.tries, keep,
           done: (res: SpeakResult) => {
             if (res === 'miss') { r.tries++; queue.splice(Math.min(1, queue.length), 0, r); } else wonRounds++;
-            round();
+            show?.mood(res === 'miss' ? 'puzzled' : 'happy');
+            set(talk);
+            beat(res === 'miss' ? 1100 : 900, round);
           },
         }));
+        if (show) talk.firstElementChild?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
       };
       void say(r.line[0], grade === 3 && !r.tries ? 'fast' : 'normal').then(ask);
     }
@@ -222,6 +251,8 @@ export const sceneView: View = (host, id) => {
   }
 
   function victory(grade: number): void {
+    show?.mood('happy');
+    show?.bag(true);
     store.winScene(s!.id, reason, note, grade);
     draft.story = '';
     draft.reason = null;
@@ -239,6 +270,12 @@ export const sceneView: View = (host, id) => {
 
   /* 8) تبديل الأدوار: إنت بتسأل، والتاني بيجاوب. اللي بيقول السؤال بصوته، ما بيخاف منه. */
   function swapRoles(i: number): void {
+    if (show && i === 0) {
+      show.bag(false);
+      show.swap('customer', 'me');
+      useCast({ npc: 'anna', me: 'paul' });
+    }
+    show?.mood('listen');
     const all = [{ line: s!.line, reply: s!.replies[0]! }, ...s!.rounds];
     const r = all[i];
     if (!r) {
@@ -262,5 +299,5 @@ export const sceneView: View = (host, id) => {
   }
 
   relive();
-  return () => { alive = false; dropClips(); };
+  return () => { alive = false; show?.stop(); useCast(null); host.classList.remove('acted'); dropClips(); };
 };
